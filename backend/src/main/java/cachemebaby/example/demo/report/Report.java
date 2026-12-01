@@ -1,4 +1,4 @@
-package cachemebaby.example.demo.reports;
+package cachemebaby.example.demo.report;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
