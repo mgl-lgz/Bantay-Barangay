@@ -25,7 +25,7 @@ Bantay Barangay lets residents answer three questions **before leaving home**:
 
 | # | Question | Answer on the website |
 |---|----------|-----------------------|
-| 1 | *Can I book a time for this service?* | Pick a staff-published date and time slot |
+| 1 | *When can I visit for this service?* | Pick an open date and choose Morning or Afternoon |
 | 2 | *Is my appointment still confirmed?* | Current status on Home, with a “Needs Rescheduling” alert |
 | 3 | *What is my visit for, and what should I bring?* | Appointment slip with purpose and requirements |
 
@@ -71,7 +71,7 @@ For the first demo these use clearly labeled sample content.
 
 ### 🧑‍💼 Barangay staff dashboard (desktop-friendly)
 
-- Publish appointment slots
+- Open or close dates for document appointments
 - View bookings
 - Mark an appointment **Needs Rescheduling** with a note
 - Review service requests
@@ -85,16 +85,16 @@ Every staff action becomes visible on the citizen side after refresh.
 
 | Level | Item | Notes |
 |-------|------|-------|
-| ✅ **Must build** | Login with pre-registered demo accounts (2 residents + 1 staff) | No registration or password recovery |
-| ✅ **Must build** | Document appointment booking with slot publishing | One resident per slot, enforced in the database |
+| ✅ **Must build** | Login with demo accounts (2 residents, 1 official/admin, 1 BESU coordinator, 1 SK officer) | No registration or password recovery |
+| ✅ **Must build** | Document appointment booking on admin-opened dates | Up to 100 confirmed requests each morning and 100 each afternoon, shared across documents |
 | ✅ **Must build** | Appointment slip (Home, confirmation, Request History) | Same layout everywhere |
-| ✅ **Must build** | Rescheduling flow (“Needs Rescheduling” → new slot) | Staff note shown to resident |
+| ✅ **Must build** | Rescheduling flow (“Needs Rescheduling” → another available session) | Staff note shown to resident |
 | ✅ **Must build** | Report submission, reference number, staff status updates, Report History | Refresh shows latest status |
 | ✅ **Must build** | My Requests / My Reports with account isolation | Residents see only their own records |
-| ✅ **Must build** | Staff dashboard | Slots, bookings, requests, reports |
+| ✅ **Must build** | Staff dashboard | Open dates, bookings, requests, reports |
 | 🟡 **Sample content** | Barangay Guide, Jobs, SK Platform, Transparency | Static or seeded data, labeled as sample |
 | 🟡 **Sample content** | Emergency contacts | Fictional demo numbers are not callable |
-| 🟡 **Simple version** | Facilities, Medical, Transportation requests | Short form, starts as *Pending Review* |
+| 🟡 **Simple version** | Facilities, Medical, Transportation requests | Short form, starts as *Submitted* |
 | 🔵 **Stretch** | Photo attachment for reports | After the basic report workflow works |
 | 🔵 **Stretch** | BESU and SK editing tools | Possible extension |
 | ⛔ **Out of scope** | Registration, password recovery, extensive profile editing | |
@@ -105,7 +105,7 @@ Every staff action becomes visible on the citizen side after refresh.
 
 ```mermaid
 flowchart LR
-    A["Phone / Desktop Browser<br/>HTML + CSS + JavaScript"] -- "fetch (JSON)" --> B["Java HttpServer<br/>handlers"]
+    A["Phone / Desktop Browser<br/>HTML + CSS + JavaScript"] -- "HTTP" --> B["Spring Boot<br/>controllers"]
     B --> C["Services<br/>rules and permissions"]
     C --> D["Repositories<br/>JDBC"]
     D --> E[("SQLite file")]
@@ -119,13 +119,13 @@ flowchart LR
 | **Handlers** | Read the request, call a service, return JSON |
 | **Services** | Booking rules, permissions, report status changes |
 | **Repositories** | All SQL and JDBC code |
-| **SQLite** | Stores data and enforces the final one-resident-per-slot rule |
+| **SQLite** | Stores the appointment calendar, confirmed document bookings and their requirements. It enforces the 100-request limit for each date and session. |
 
 > The browser never decides who may do what. **Java owns permissions, booking rules, status changes, and database operations.**
 
 ### Why this stack?
 
-- **JDK `HttpServer`** — no framework to learn, fits a one-month classroom demo.
+- **Spring Boot Web** serves HTTP requests from browsers on computers and phones.
 - **SQLite + JDBC** — a single file database, easy to reset and carry to the defense.
 - **Vanilla JS** — no build tools, easy to test on a real phone.
 
@@ -133,7 +133,9 @@ flowchart LR
 
 ## 🎟️ How a Booking Works
 
-Booking a **Barangay Clearance**:
+An official opens a date. Residents choosing a **Barangay Clearance** see the remaining places for Morning and Afternoon. The 100th confirmation fills its session. Closing and reopening the date preserves earlier confirmations and counts.
+
+The Java schedule saves bookings in SQLite. The diagram includes the planned browser and HTTP steps.
 
 ```mermaid
 sequenceDiagram
@@ -143,46 +145,48 @@ sequenceDiagram
     participant S as BookingService
     participant D as SQLite
 
-    R->>B: Chooses Barangay Clearance and a slot, taps Confirm
-    B->>H: POST /api/bookings (slotId, documentType)
-    H->>S: book(residentId, slotId)
-    S->>S: Check login, role, and slot is Open
-    S->>D: INSERT request and booking (one transaction)
-    alt Slot still free
+    R->>B: Chooses a date and Morning or Afternoon, taps Confirm
+    B->>H: POST /api/bookings (requestId, date, session)
+    H->>S: Book the resident's document request
+    S->>S: Verify the resident owns the request
+    S->>D: Check the date is open and reserve a place in one transaction
+    alt Session has space
         D-->>S: Success
         S-->>H: Booking with reference number
         H-->>B: 201 Created
         B-->>R: Appointment slip
-    else Slot just taken
-        D-->>S: UNIQUE constraint failed
-        S-->>H: SlotTakenException
+    else Date closed or session full
+        D-->>S: No place available
+        S-->>H: Session unavailable
         H-->>B: 409 Conflict
-        B-->>R: "Kakakuha lang ng ibang resident. Pumili ng ibang oras."
+        B-->>R: Choose another session or date
     end
 ```
 
 **If the official becomes unavailable**
 
 1. Staff marks the booking **Needs Rescheduling** and writes a note.
-2. The old slot becomes **Unavailable**, so nobody else can book it.
+2. If new bookings must stop for the whole date, staff closes that date.
 3. On refresh, the resident’s Home shows a clear alert with the staff note.
-4. The resident picks a new open slot.
+4. The resident picks another available date and session.
 5. The old booking is closed as **Rescheduled** (kept as history). A new booking is created and linked to it.
 
 > ⚠️ **Appointment status and document readiness are separate.**
-> *Appointment Confirmed* means “you have a time to visit.”
+> *Appointment Confirmed* means “you have a date and a Morning or Afternoon session to visit.”
 > *Ready for Pickup* means “the document can be claimed.”
 
 ---
 
 ## 🗄️ Data Model
 
+The diagram describes the broader project plan. The implemented appointment tables are defined in [appointments.sql](backend/src/main/resources/db/appointments.sql).
+
 ```mermaid
 erDiagram
     USERS ||--o{ SERVICE_REQUESTS : submits
     USERS ||--o{ REPORTS : files
     SERVICE_REQUESTS ||--o{ BOOKINGS : has
-    APPOINTMENT_SLOTS ||--o{ BOOKINGS : receives
+    APPOINTMENT_DAYS ||--o{ BOOKINGS : receives
 
     USERS {
         int id PK
@@ -198,25 +202,23 @@ erDiagram
         string category
         string document_type
         string document_status "Not Started, Processing, Ready for Pickup"
-        string status "Pending Review, Approved, Closed"
+        string status "Submitted, Approved, Complete, Declined"
+        string decline_reason
         string staff_note
         string created_at
     }
-    APPOINTMENT_SLOTS {
-        int id PK
-        string document_type
-        string slot_date
-        string start_time
-        string end_time
-        string official_name
-        string status "Open, Unavailable"
+    APPOINTMENT_DAYS {
+        string appointment_date PK
+        boolean open
+        int opened_by FK
     }
     BOOKINGS {
         int id PK
         int request_id FK
-        int slot_id FK
+        string appointment_date FK
+        string session "Morning, Afternoon"
         int resident_id FK
-        string status "Confirmed, Needs Rescheduling, Rescheduled, Cancelled"
+        string status "Confirmed, Needs Rescheduling, Rescheduled, Cancelled, Claimed, Declined"
         int rescheduled_from FK
         string staff_note
     }
@@ -235,25 +237,17 @@ erDiagram
     }
 ```
 
-### Request vs. slot vs. booking
+### Requests, appointment dates and bookings
 
 | Thing | Meaning | Created by |
 |-------|---------|------------|
 | **Request** | *What* the resident wants (e.g., Barangay Clearance) | Resident |
-| **Appointment slot** | *When* the barangay can serve (date, time, official) | Staff |
-| **Booking** | The link that says *this request will use this slot* | System, after rules pass |
+| **Appointment date** | A day open for Morning and Afternoon appointments | Official/admin |
+| **Booking** | A confirmed place for one request on the chosen date and session | System, after rules pass |
 
-### Where the double-booking rule lives
+### Session capacity
 
-Java checks first for a friendly message, but the **database has the last word**:
-
-```sql
-CREATE UNIQUE INDEX one_active_booking_per_slot
-ON bookings(slot_id)
-WHERE status IN ('Confirmed', 'Needs Rescheduling');
-```
-
-Even if two residents tap **Confirm** at the same moment, only one insert succeeds.
+`AppointmentRepository.book` starts a SQLite write transaction before checking the open date and the session count. If two residents compete for the 100th place, the second writer sees the first confirmation when its turn begins. A database trigger also checks the limit before accepting a booking. Morning ends at noon in Manila. Officials can close the date earlier when bookings finish for the day.
 
 ---
 
@@ -264,11 +258,10 @@ Even if two residents tap **Confirm** at the same moment, only one insert succee
 | `User` | Identity and role | Knows if someone is a resident or staff |
 | `Report` | Report data and its allowed status moves | `Submitted → In Progress → Resolved`; rejects invalid jumps |
 | `ServiceRequest` | Request data and document readiness | Tracks status separately from the appointment |
-| `AppointmentSlot` | Date, time, official, availability | `markUnavailable()` |
-| `Booking` | Link between request and slot | Holds status and the previous booking link |
-| `BookingService` | Booking rules | Slot must be open, resident owns the request, handles conflicts, runs reschedule |
+| `AppointmentSchedule` | Open dates and remaining places per session | Open or close a day and confirm an eligible request |
+| `DocumentAppointment` | Resident's appointment slip | Date, session, purpose, status and reference number |
 | `ReportService` | Report rules | Only staff change priority and status |
-| `RequestRepository` | SQL for requests, slots, bookings | Insert, find by resident, find open slots |
+| `RequestRepository` | SQL for requests, dates and bookings | Insert, find by resident, find available sessions |
 | `ReportRepository` | SQL for reports | Insert, list by resident, update status |
 
 **Design choice we can defend:** no inheritance tree. Reports and requests have different rules, so they are separate classes. Encapsulation (status moves go through methods) and clear service/repository roles are enough.
@@ -321,7 +314,7 @@ SCREENSHOTS: add more images by putting the files in docs/screenshots/ and uncom
 │  Ref No.   BB-2026-0001              │
 │  Service   Barangay Clearance        │
 │  Date      Dec 10, 2026 (Thu)        │
-│  Time      9:00 – 9:30 AM            │
+│  Session   Morning                   │
 │  Official  ________________          │
 │  Status    ● CONFIRMED               │
 │  ──────────────────────────────────  │
@@ -336,24 +329,83 @@ SCREENSHOTS: add more images by putting the files in docs/screenshots/ and uncom
 
 ## 🚀 Getting Started
 
-> 🚧 Setup steps will be added once the project structure is final.
+### Try an appointment in SQLite
+
+Open PowerShell at the repository root, beside `gradlew.bat`. These commands use JDK 25. With the project's default JDK 26, omit `"-PjavaVersion=25"`. Gradle downloads the SQLite JDBC driver on the first run. The driver lets Java read and write a SQLite file directly.
+
+1. **Make a practice booking.** This opens tomorrow, books Ana a Morning appointment for her first-time job seeker certificate and prints her reference number.
+
+   ```powershell
+   .\gradlew.bat -p backend "-PjavaVersion=25" appointmentDemo "-PdemoStep=book"
+   ```
+
+2. **Read it in a fresh Java process.** Check that the reference number matches. On the booking day or earlier, a future Morning with one booking has 99 places left and Afternoon has 100. Past sessions show zero available places.
+
+   ```powershell
+   .\gradlew.bat -p backend "-PjavaVersion=25" appointmentDemo "-PdemoStep=list"
+   ```
+
+3. **Inspect what was saved.** The demo prints the path to `backend/build/appointment-demo/appointments.db`. Open it in a SQLite viewer, or use the following read-only query with Python 3.12+ from the repository root.
+
+   ```powershell
+   python -m sqlite3 backend/build/appointment-demo/appointments.db "SELECT document_name, appointment_date, session, request_status FROM bookings;"
+   ```
+
+The practice file is under Gradle's build directory. The application uses `data/bantay-barangay.db` relative to its working directory, configured by `bantay.appointments.database` in `backend/src/main/resources/application.properties`. Starting with `.\gradlew.bat -p backend "-PjavaVersion=25" bootRun` places it under `backend/data/`. Run the backend tests with `.\gradlew.bat -p backend "-PjavaVersion=25" test`; each booking test uses a temporary database.
+
+With the same `bootRun` command, the report storage component creates `backend/data/report-attachments/` the first time it saves a photo or video. It returns a unique filename for the report to keep. To choose another folder, set `bantay.reports.attachment-directory` in `backend/src/main/resources/application.properties` to an absolute path on the backend computer.
+
+### Follow one booking through the code
+
+For **Other**, pass the document’s specific name when booking. The name appears on the appointment slip. An official marks an approved document request **Complete** when the resident claims it. The slip then shows **Claimed** in history and Home moves on to the next active appointment.
+
+An official can also mark a **Submitted** request **Declined** with a reason. For example, “The school endorsement is missing.” Request History shows the reason, and the declined appointment leaves Home’s upcoming list.
+
+- [AppointmentDemo.java](backend/src/test/java/cachemebaby/example/demo/request/AppointmentDemo.java) shows how an official calls `openDay`, a resident creates a document request, and `book` returns the confirmed slip.
+- [AppointmentSchedule.java](backend/src/main/java/cachemebaby/example/demo/request/AppointmentSchedule.java) checks the resident's role, ownership of the request and the selected date and session.
+- [AppointmentRepository.java](backend/src/main/java/cachemebaby/example/demo/request/AppointmentRepository.java) uses the request's stable ID to recognize a retry. On a new booking, it saves the confirmation and a copy of that day's document checklist in one transaction. If any step fails, SQLite rolls back that transaction.
+- [appointments.sql](backend/src/main/resources/db/appointments.sql) defines four tables. `appointment_days` stores the official's open/closed decision. `bookings` stores one row per confirmed request. `document_requirements` holds the current checklist, and `booking_requirements` preserves what each resident was told to bring. Remaining places are calculated from the saved bookings.
 
 **You will need**
 
-- JDK (version to be confirmed)
-- SQLite JDBC driver
+- JDK 26 or JDK 25 with the Gradle option above
+- Gradle wrapper included in this repository
 - A modern phone or desktop browser
 
-**Demo accounts:** two residents and one staff account, pre-registered. Login details will be listed here.
+### Try the five sample account profiles
 
-**Testing on a phone:** connect your phone and computer to the same Wi-Fi, find your computer’s local IP address, then open `http://<your-ip>:<port>` on the phone.
+From the repository root, generate the five local demo passwords once, then start the backend with the `local` profile. The first command prints the path to your Git-ignored password file. Each account gets a different password.
+
+```powershell
+.\gradlew.bat -p backend "-PjavaVersion=25" initializeDemoSignIn
+.\gradlew.bat -p backend "-PjavaVersion=25" bootRun "--args=--spring.profiles.active=local"
+```
+
+Open `backend/data/bantay-barangay.db` in your SQLite viewer and run this query to see each person's ID, name, and role.
+
+```sql
+SELECT account_id, full_name, role FROM accounts ORDER BY account_id;
+```
+
+Open `http://localhost:8080/login`. For **Username**, enter the numeric account ID. For **Password**, use the value after the first `=` on the corresponding line in `backend/data/demo-passwords.properties`. Use these generated credentials for local testing. SQLite stores a salted password hash for each account. Restarting preserves existing names and hashes.
+
+After sign-in, the browser follows `/api/dashboard` to the welcome response for the account’s saved role. IDs 2 and 3 open resident Home, ID 5 opens SK, ID 4 opens BESU, and ID 1 opens Admin. The response is JSON for the future frontend. Open `/logout` and confirm to end the session. On the phone, use the computer’s Wi-Fi address in place of `localhost`.
+
+### Check the connection from a phone
+
+1. Start the backend using the `bootRun` command above and leave it running.
+2. On the computer, open `http://localhost:8080/api/status`. The page should say “Bantay Barangay is running.”
+3. Connect the phone to the same Wi-Fi. On the computer, run `ipconfig` in PowerShell and find the IPv4 address under the active Wi-Fi adapter.
+4. On the phone, open `http://<computer-ip>:8080/api/status`, replacing `<computer-ip>` with that address. If only the computer can connect, check whether Windows Firewall allows Java on your private network and whether your Wi-Fi permits devices to reach each other.
+
+The status page tests connectivity. Report submission currently runs inside the Java backend. It saves each report in the `reports` table alongside accounts and appointments, with a filename linking the report to its photo or video.
 
 ---
 
 ## ✅ Test and Defense Checklist
 
-- [ ] **Double booking:** two residents book the same slot, only one succeeds, the other is offered another time
-- [ ] **Rescheduling:** staff marks *Needs Rescheduling*, Home shows the alert and note, resident picks a new slot, old booking becomes *Rescheduled*
+- [ ] **Session capacity:** with 99 confirmed requests, two residents book at once and only one gets the last place
+- [ ] **Rescheduling:** staff marks *Needs Rescheduling*, Home shows the alert and note, resident picks another session, old booking becomes *Rescheduled*
 - [ ] **Status updates:** staff changes report and request status, resident sees it after refresh
 - [ ] **Account isolation:** Resident B cannot open Resident A’s reports, requests, or slips
 - [ ] **Persistence:** restart the Java server, all data is still there
