@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:fragment="head(title)">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title th:text="|${title} · Bantay Barangay|">Bantay Barangay</title>
+    <link rel="stylesheet" href="/assets/portal.css" />
+    <script type="module" src="/assets/portal.js"></script>
+  </head>
+  <body>
+    <nav th:fragment="nav" class="resident-nav" aria-label="Resident navigation">
+      <a href="/resident/home" th:attr="aria-current=${page == 'home' ? 'page' : null}">
+        <img src="/assets/art/home.png" alt="" />
+        Home
+      </a>
+      <a href="/resident/emergency" th:attr="aria-current=${page == 'emergency' ? 'page' : null}">
+        <img src="/assets/art/phone.png" alt="" />
+        Emergency
+      </a>
+      <a
+        href="/resident/report"
+        data-report
+        class="report-tab"
+        th:attr="aria-current=${page == 'report' ? 'page' : null}"
+      >
+        <img src="/assets/art/report.png" alt="" />
+        Report
+      </a>
+      <a href="/resident/requests" th:attr="aria-current=${page == 'requests' ? 'page' : null}">
+        <img src="/assets/art/request.png" alt="" />
+        Request
+      </a>
+      <a href="/resident/account" th:attr="aria-current=${page == 'account' ? 'page' : null}">
+        <img src="/assets/art/account.png" alt="" />
+        Account
+      </a>
+    </nav>
+    <header th:fragment="heading(title,subtitle)" class="subhead">
+      <a class="back" href="/resident/home" aria-label="Back to Home">
+        <img src="/assets/art/back.svg" alt="" />
+      </a>
+      <div>
+        <h1 th:text="${title}"></h1>
+        <p th:if="${!#strings.isEmpty(subtitle)}" th:text="${subtitle}"></p>
+      </div>
+    </header>
+    <p th:fragment="flash" th:if="${message}" class="flash" role="status" th:text="${message}"></p>
+    <input th:fragment="key" type="hidden" name="key" th:value="${formKey}" />
+    <button th:fragment="close" class="close" type="button" data-close aria-label="Close dialog">
+      ×
+    </button>
+  </body>
+</html>

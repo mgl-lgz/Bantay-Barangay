@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <body>
+    <section th:fragment="screen" class="home">
+      <header class="home-hero">
+        <h1>Welcome to your Barangay portal</h1>
+        <p class="home-name" th:text="${resident.fullName()}"></p>
+        <div class="home-search">
+          <label class="sr" for="home-search">Search barangay services and announcements</label>
+          <input
+            id="home-search"
+            type="search"
+            maxlength="120"
+            placeholder="Search the barangay portal"
+            autocomplete="off"
+            aria-controls="home-results"
+          />
+          <div id="home-results" hidden>
+            <p id="no-results" hidden>No matches found.</p>
+            <a href="/resident/requests">Requests, services and document appointments</a>
+            <a href="/resident/sk">SK Platform and youth activities</a>
+            <a href="/resident/transparency">Transparency, projects, budget and financial reports</a>
+            <a href="/resident/jobs">BESU jobs and applications</a>
+            <a href="/resident/guide">Barangay Guide and registration</a>
+            <a href="/resident/emergency">Emergency contacts</a>
+            <a href="/resident/account">Account and history</a>
+            <a href="/resident/report" data-report>Report a concern</a>
+            <div id="published-results"></div>
+            <button
+              th:each="n : ${notices}"
+              th:data-open="|notice-${n.id()}|"
+              th:text="${n.title()}"
+            ></button>
+          </div>
+        </div>
+      </header>
+      <div class="home-body">
+        <div class="section-heading">
+          <img src="/assets/art/speaker.png" alt="" />
+          <h2>Latest Announcement</h2>
+          <div class="carousel-controls" th:if="${notices.size() > 1}">
+            <button data-slide="-1" aria-label="Previous announcement">‹</button>
+            <button data-slide="1" aria-label="Next announcement">›</button>
+          </div>
+        </div>
+        <div class="notices" id="notices" aria-label="Latest announcements" tabindex="0">
+          <article class="notice" th:each="n : ${notices}">
+            <span class="tag" th:text="${n.category()}"></span>
+            <h3 th:text="${n.title()}"></h3>
+            <p th:text="${n.summary()}"></p>
+            <time th:text="${#temporals.format(n.date(),'MMM d, yyyy')}"></time>
+            <button class="notice-more" th:data-open="|notice-${n.id()}|">View details →</button>
+          </article>
+          <p class="empty" th:if="${notices.isEmpty()}">
+            Barangay announcements will appear here when published.
+          </p>
+        </div>
+        <dialog th:each="n : ${notices}" th:id="|notice-${n.id()}|">
+          <button th:replace="~{layout :: close}"></button>
+          <small th:text="${n.category()}"></small>
+          <h2 th:text="${n.title()}"></h2>
+          <p class="preserve" th:text="${n.details()}"></p>
+          <small th:if="${n.sample()}">Demo announcement</small>
+        </dialog>
+        <div class="shortcuts">
+          <a href="/resident/requests">
+            <img src="/assets/art/calendar-red.png" alt="" />
+            Request a service
+          </a>
+          <a href="/resident/report" data-report>
+            <img src="/assets/art/alarm.png" alt="" />
+            Report a concern
+          </a>
+        </div>
+        <div class="section-heading quick-heading">
+          <img src="/assets/art/grid.png" alt="" />
+          <h2>Quick Access</h2>
+        </div>
+        <div class="quick-tiles">
+          <a href="/resident/sk">
+            <img src="/assets/art/people.png" alt="" />
+            SK Platform
+          </a>
+          <a href="/resident/transparency">
+            <img src="/assets/art/transparency.png" alt="" />
+            Transparency
+          </a>
+          <a href="/resident/jobs">
+            <img src="/assets/art/jobs.png" alt="" />
+            Jobs
+          </a>
+          <a href="/resident/guide">
+            <img src="/assets/art/document.png" alt="" />
+            Barangay Guide
+          </a>
+        </div>
+        <section class="appointment">
+          <div class="appointment-heading">
+            <img src="/assets/art/calendar.png" alt="" />
+            <h2>Next Appointment</h2>
+            <a th:if="${visit != null}" href="/resident/request-history">View details</a>
+          </div>
+          <th:block th:if="${visit != null}">
+            <h3 th:text="${visit.documentName()}"></h3>
+            <p
+              th:text="|${#temporals.format(visit.date(),'MMMM d, yyyy')} · ${visit.session().label}|"
+            ></p>
+            <p class="small" th:text="${visit.requestStatus().label}"></p>
+            <h3 th:unless="${visit.requirements().isEmpty()}">Requirements</h3>
+            <ul class="requirements">
+              <li th:each="r : ${visit.requirements()}" th:text="${r}"></li>
+            </ul>
+          </th:block>
+          <th:block th:if="${visit == null}">
+            <p th:text="${prompt ?: 'What document would you like to request?'}"></p>
+            <a class="pill" href="/resident/requests?category=DOCUMENT">Choose a document →</a>
+          </th:block>
+        </section>
+        <section class="suggestion">
+          <h2>Resident Suggestions</h2>
+          <button data-open="suggest">Submit suggestion →</button>
+          <strong>Have ideas or a concern? Let us know.</strong>
+          <p>Help us build a better and more responsive barangay.</p>
+        </section>
+        <dialog id="suggest">
+          <button th:replace="~{layout :: close}"></button>
+          <h2>Resident suggestion</h2>
+          <form th:action="@{/resident/suggestions}" method="post">
+            <input th:replace="~{layout :: key}" />
+            <label>
+              Your suggestion
+              <textarea name="message" maxlength="1000" required></textarea>
+            </label>
+            <button>Send suggestion</button>
+          </form>
+        </dialog>
+      </div>
+    </section>
+  </body>
+</html>

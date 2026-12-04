@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{layout :: head('About the authors')}"></head>
+  <body>
+    <main class="phone account-page">
+      <div class="leaf-banner"></div>
+      <section class="leaf-panel">
+        <a class="text-link" th:href="${back}">← Back</a>
+        <h1>About the authors</h1>
+        <p>The team behind Bantay Barangay.</p>
+        <article class="author mint" th:each="author : ${authors}">
+          <img
+            th:src="${#strings.isEmpty(author.photoPath()) ? '/assets/art/profile-holder.svg' : author.photoPath()}"
+            th:alt="${#strings.isEmpty(author.photoPath()) ? '' : author.displayName()}"
+          />
+          <div>
+            <h2 th:text="${author.displayName()}"></h2>
+            <p th:text="${author.contribution()}"></p>
+          </div>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

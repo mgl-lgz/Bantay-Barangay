@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <body>
+    <section th:fragment="bookings">
+      <h3>Document bookings</h3>
+      <p th:if="${bookings.isEmpty()}">No document bookings received yet.</p>
+      <article class="staff-card" th:each="b : ${bookings}">
+        <h4 th:text="${b.documentName()}"></h4>
+        <p
+          th:text="|${names.get(b.residentId())} · ${#temporals.format(b.date(),'MMM d, yyyy')} · ${b.session().label}|"
+        ></p>
+        <p th:text="${b.purpose()}"></p>
+        <p
+          th:if="${b.bookingDetails().isPresent()}"
+          th:text="|Reference ${b.bookingDetails().get().referenceNumber()}|"
+        ></p>
+        <div th:replace="~{staff-parts :: decision(${b.request()},'bookings')}"></div>
+      </article>
+    </section>
+    <div th:fragment="decision(r, group)" class="decisions">
+      <span class="status" th:data-state="${r.status()}" th:text="${r.status().label}"></span>
+      <p
+        th:if="${r.decision().declineReason().isPresent()}"
+        th:text="|Reason · ${r.decision().declineReason().get()}|"
+      ></p>
+      <form
+        th:if="${r.status().next() != null}"
+        th:action="@{/staff/admin/{group}/{id}(group=${group},id=${r.requestId()})}"
+        method="post"
+      >
+        <button
+          name="next"
+          th:value="${r.status().next().name()}"
+          th:text="${r.status().name() == 'SUBMITTED' ? 'Approve' : (group == 'bookings' ? 'Mark claimed and complete' : 'Mark complete')}"
+        ></button>
+      </form>
+      <details th:if="${r.status().name() == 'SUBMITTED'}">
+        <summary>Decline request</summary>
+        <form
+          th:action="@{/staff/admin/{group}/{id}(group=${group},id=${r.requestId()})}"
+          method="post"
+        >
+          <label>
+            Reason the resident will see
+            <textarea name="reason" required maxlength="1000"></textarea>
+          </label>
+          <button class="secondary" name="next" value="DECLINED">Decline with reason</button>
+        </form>
+      </details>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <body>
+    <section
+      th:fragment="wizard"
+      id="report-screen"
+      class="report-page"
+      th:hidden="${page != 'report'}"
+      th:data-limit="${maxBytes}"
+    >
+      <header class="report-hero">
+        <div class="report-banner">
+          <img src="/assets/art/report.png" alt="" />
+          <div>
+            <h1>Submit a report</h1>
+            <p id="report-instruction">Take a photo or choose a photo or video.</p>
+          </div>
+        </div>
+      </header>
+      <div class="report-body">
+        <input type="file" id="camera-input" accept="image/*" capture="environment" hidden />
+        <input type="file" id="library-input" accept="image/*,video/*" hidden />
+        <div id="report-start" class="form-panel">
+          <h2>Attach a photo or video</h2>
+          <div class="actions">
+            <button type="button" data-camera>Take a photo</button>
+            <button type="button" class="secondary" data-library>Choose photo or video</button>
+          </div>
+          <small>Up to 25 MB per report.</small>
+        </div>
+        <p id="media-error" class="flash" role="alert" hidden></p>
+        <div id="report-categories" hidden>
+          <button
+            type="button"
+            th:each="c : ${categories}"
+            th:data-category="${c.name()}"
+            th:data-label="${c.label}"
+            class="category-row"
+          >
+            <span class="category-icon" aria-hidden="true"></span>
+            <span>
+              <strong th:text="${c.label}"></strong>
+              <small th:text="${c.example}"></small>
+            </span>
+          </button>
+          <button type="button" data-library class="secondary">Change attachment</button>
+        </div>
+        <div id="report-details" class="form-panel" hidden>
+          <button type="button" class="text-link" id="change-category">← Change category</button>
+          <h2 id="report-category-title"></h2>
+          <img id="photo-preview" class="preview" alt="Selected report photo" hidden />
+          <video id="video-preview" class="preview" controls hidden></video>
+          <button type="button" data-library class="text-link">Change attachment</button>
+          <form
+            id="report-form"
+            method="post"
+            th:action="@{/resident/reports}"
+            enctype="multipart/form-data"
+          >
+            <input th:replace="~{layout :: key}" />
+            <input type="hidden" name="category" />
+            <label>
+              Severity
+              <select name="severity" required>
+                <option value="">Choose severity</option>
+                <option
+                  th:each="s : ${severities}"
+                  th:value="${s.name()}"
+                  th:text="${s.label}"
+                ></option>
+              </select>
+            </label>
+            <label>
+              Location
+              <input name="location" maxlength="200" required />
+            </label>
+            <label>
+              Describe the problem
+              <textarea name="description" maxlength="2000" required></textarea>
+            </label>
+            <button type="submit">Submit report</button>
+            <p id="report-feedback" role="status"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </body>
+</html>

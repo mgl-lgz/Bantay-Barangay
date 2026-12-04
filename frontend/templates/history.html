@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <body>
+    <section th:fragment="account" class="account-page">
+      <div class="leaf-banner"></div>
+      <div class="leaf-panel">
+        <p class="overline">Account</p>
+        <h1>Your Profile</h1>
+        <article class="profile mint">
+          <img src="/assets/art/profile-holder.svg" alt="" />
+          <div>
+            <h2 th:text="${resident.fullName()}"></h2>
+            <p th:if="${!#strings.isEmpty(email)}">
+              <img src="/assets/art/mail.png" alt="" />
+              <span th:text="${email}"></span>
+            </p>
+            <p>
+              <img src="/assets/art/person.png" alt="" />
+              Resident
+            </p>
+          </div>
+        </article>
+        <h2>Your history</h2>
+        <a class="history-link mint" href="/resident/report-history">Report History</a>
+        <a class="history-link mint" href="/resident/request-history">Request History</a>
+        <form th:action="@{/logout}" method="post" class="signout">
+          <button>
+            <img src="/assets/art/logout.png" alt="" />
+            Sign out
+          </button>
+        </form>
+        <a class="about-link" href="/about">About the authors</a>
+      </div>
+    </section>
+    <section th:fragment="requests" class="account-page">
+      <div class="leaf-banner"></div>
+      <div class="leaf-panel history-page">
+        <a class="text-link" href="/resident/account">← Account</a>
+        <h1>Request history</h1>
+        <p class="script">Track your past requests</p>
+        <div th:replace="~{history :: requestList}"></div>
+      </div>
+    </section>
+    <div th:fragment="requestList" class="history-list">
+      <details class="mint record" th:each="b : ${bookings}">
+        <summary>
+          <img src="/assets/art/document.png" alt="" />
+          <span>
+            <strong th:text="${b.documentName()}"></strong>
+            <small
+              th:text="|${#temporals.format(b.date(),'MMM d, yyyy')} · ${b.session().label}|"
+            ></small>
+          </span>
+          <b
+            class="status"
+            th:data-state="${b.requestStatus()}"
+            th:text="${b.requestStatus().label}"
+          ></b>
+        </summary>
+        <div class="record-body">
+          <p th:text="${b.purpose()}"></p>
+          <p
+            th:if="${b.bookingDetails().isPresent()}"
+            th:text="|Reference ${b.bookingDetails().get().referenceNumber()}|"
+          ></p>
+          <p th:if="${b.requestStatus().name() == 'COMPLETE'}">Document claimed.</p>
+          <p th:if="${!#strings.isEmpty(b.staffNote())}" th:text="|Staff note · ${b.staffNote()}|"></p>
+          <ul>
+            <li th:each="r : ${b.requirements()}" th:text="${r}"></li>
+          </ul>
+        </div>
+      </details>
+      <details class="mint record" th:each="e : ${services}" th:with="r=${e.request()}">
+        <summary>
+          <img src="/assets/art/request.png" alt="" />
+          <span>
+            <strong th:text="${r.category().label}"></strong>
+            <small th:text="${e.submittedAt().substring(0,10)}"></small>
+          </span>
+          <b class="status" th:data-state="${r.status()}" th:text="${r.status().label}"></b>
+        </summary>
+        <div class="record-body">
+          <p th:text="${r.details()}"></p>
+          <p
+            th:if="${r.decision().declineReason().isPresent()}"
+            th:text="|Reason · ${r.decision().declineReason().get()}|"
+          ></p>
+        </div>
+      </details>
+      <p class="mint empty" th:if="${bookings.isEmpty() and services.isEmpty()}">
+        You haven’t submitted a request yet.
+      </p>
+    </div>
+    <section th:fragment="reports" class="account-page">
+      <div class="leaf-banner"></div>
+      <div class="leaf-panel history-page">
+        <a class="text-link" href="/resident/account">← Account</a>
+        <h1>Report history</h1>
+        <p class="script">Track your past reports</p>
+        <div class="history-list">
+          <details class="mint record" th:each="r : ${reports}" th:id="|report-${r.reportId()}|">
+            <summary>
+              <img src="/assets/art/collection.png" alt="" />
+              <span>
+                <strong th:text="${r.details().category().label}"></strong>
+                <small
+                  th:text="|#${r.reportId()} · ${#temporals.format(r.filedAt(),'MMM d, yyyy')}|"
+                ></small>
+              </span>
+              <b class="status" th:data-state="${r.status()}" th:text="${r.status().label}"></b>
+            </summary>
+            <div class="record-body">
+              <p th:text="|${r.details().severity().label} · ${r.details().location()}|"></p>
+              <p th:text="${r.description()}"></p>
+              <a
+                th:if="${r.attachment().isPresent()}"
+                th:href="@{/media/reports/{id}(id=${r.reportId()})}"
+              >
+                View attachment
+              </a>
+            </div>
+          </details>
+          <p class="mint empty" th:if="${reports.isEmpty()}">You haven’t submitted a report yet.</p>
+        </div>
+      </div>
+    </section>
+  </body>
+</html>

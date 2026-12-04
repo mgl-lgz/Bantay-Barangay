@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{layout :: head('Sign in')}"></head>
+  <body>
+    <main class="phone signin">
+      <div class="login-frame">
+        <header class="login-links">
+          <a href="/about">About the authors</a>
+          <button th:if="${demoAccounts}" data-open="demo">Demo accounts</button>
+        </header>
+        <div class="login-scene"></div>
+        <img class="login-avatar center" src="/assets/art/avatar-center.svg" alt="" />
+        <img class="login-avatar left" src="/assets/art/avatar-left.svg" alt="" />
+        <img class="login-avatar right" src="/assets/art/avatar-right.svg" alt="" />
+        <h1 class="wordmark">
+          <span>BANTAY</span>
+          <span>BARANGAY</span>
+        </h1>
+        <p class="login-greeting">
+          Magandang
+          <br />
+          Araw
+        </p>
+        <form class="signin-form" th:action="@{/login}" method="post">
+          <h2>Sign in</h2>
+          <label class="sr" for="username">Email or account ID</label>
+          <input
+            id="username"
+            name="username"
+            autocomplete="username"
+            placeholder="Email or account ID"
+            required
+          />
+          <label class="sr" for="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            autocomplete="current-password"
+            placeholder="Password"
+            type="password"
+            required
+          />
+          <button type="submit">Sign in</button>
+        </form>
+        <p class="login-alert" role="alert" th:if="${param.error}">
+          Check your email or account ID and password.
+        </p>
+        <p class="login-footer">Barangay Hall Portal</p>
+      </div>
+      <dialog th:if="${demoAccounts}" id="demo">
+        <button th:replace="~{layout :: close}"></button>
+        <h2>Demo accounts</h2>
+        <p>Choose an account to fill in the sign-in form.</p>
+        <button
+          class="demo-account"
+          th:each="entry : ${demoAccounts}"
+          th:data-email="${entry.email()}"
+          th:data-password="${entry.password()}"
+        >
+          <strong th:text="${entry.role()}"></strong>
+          <span th:text="${entry.email()}"></span>
+          <code th:text="${entry.password()}"></code>
+        </button>
+      </dialog>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{layout :: head('Check your form')}"></head>
+  <body>
+    <main class="phone padded">
+      <h1>Check your form</h1>
+      <p role="alert" th:text="${problem}"></p>
+      <button type="button" data-go-back>Return to form</button>
+      <a class="text-link" href="/">Dashboard</a>
+    </main>
+  </body>
+</html>

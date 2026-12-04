@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <body>
+    <section th:fragment="requests" class="requests-page">
+      <header class="request-hero">
+        <b>Barangay portal</b>
+        <h1>Request a service</h1>
+        <p>Your needs matter.</p>
+      </header>
+      <div class="request-panel">
+        <div class="section-heading">
+          <img src="/assets/art/categories.png" alt="" />
+          <h2>Service Categories</h2>
+        </div>
+        <div class="service-grid">
+          <button data-service="MEDICAL_ASSISTANCE" class="mint">
+            <span>
+              <img src="/assets/art/medical.png" alt="" />
+              <strong>Medical Assistance</strong>
+              <i aria-hidden="true">›</i>
+            </span>
+            <small>Request medical support</small>
+          </button>
+          <button data-service="BARANGAY_FACILITIES" class="mint">
+            <span>
+              <img src="/assets/art/hall.png" alt="" />
+              <strong>Barangay Facilities</strong>
+              <i aria-hidden="true">›</i>
+            </span>
+            <small>Request for facilities</small>
+          </button>
+          <button data-service="TRANSPORTATION_ASSISTANCE" class="mint">
+            <span>
+              <img src="/assets/art/transport.png" alt="" />
+              <strong>Transportation Assistance</strong>
+              <i aria-hidden="true">›</i>
+            </span>
+            <small>Request for transportation support</small>
+          </button>
+          <button data-service="DOCUMENT" class="mint">
+            <span>
+              <img src="/assets/art/document.png" alt="" />
+              <strong>Documents</strong>
+              <i aria-hidden="true">›</i>
+            </span>
+            <small>Book an appointment for document processing</small>
+          </button>
+        </div>
+        <h2 class="my-requests">My Requests</h2>
+        <div th:replace="~{history :: requestList}"></div>
+        <a class="text-link" href="/resident/request-history">View request history →</a>
+      </div>
+      <dialog id="request-form">
+        <button th:replace="~{layout :: close}"></button>
+        <h2 id="service-title">Request a service</h2>
+        <form th:action="@{/resident/requests}" method="post">
+          <input th:replace="~{layout :: key}" />
+          <input type="hidden" name="category" />
+          <fieldset id="document-fields" disabled hidden>
+            <label>
+              Document
+              <select name="document" required>
+                <option value="">Choose a document</option>
+                <option th:each="d : ${documents}" th:value="${d.name()}" th:text="${d.label}"></option>
+              </select>
+            </label>
+            <label id="other-document" hidden>
+              Specific document name
+              <input name="other" maxlength="120" disabled />
+            </label>
+            <label>
+              Appointment session
+              <select name="slot" required>
+                <option value="">Choose a date and session</option>
+                <optgroup
+                  th:each="day : ${calendar}"
+                  th:label="${#temporals.format(day.date(),'MMMM d, yyyy')}"
+                >
+                  <option
+                    th:value="|${day.date()}/MORNING|"
+                    th:disabled="${day.morning() == 0}"
+                    th:text="|Morning · ${day.morning()} places left|"
+                  ></option>
+                  <option
+                    th:value="|${day.date()}/AFTERNOON|"
+                    th:disabled="${day.afternoon() == 0}"
+                    th:text="|Afternoon · ${day.afternoon()} places left|"
+                  ></option>
+                </optgroup>
+              </select>
+            </label>
+            <p id="no-slots" hidden>
+              There are no open sessions. Check back when the barangay opens another date.
+            </p>
+          </fieldset>
+          <label>
+            Purpose or details
+            <textarea name="details" maxlength="2000" required></textarea>
+          </label>
+          <button type="submit">Submit request</button>
+        </form>
+      </dialog>
+    </section>
+    <section th:fragment="emergency" class="emergency-page">
+      <header class="emergency-hero">
+        <img src="/assets/art/siren.png" alt="" />
+        <div>
+          <h1>
+            Emergency
+            <br />
+            Contacts
+          </h1>
+          <p>Tap the paper icon to copy a number.</p>
+        </div>
+      </header>
+      <div class="emergency-panel">
+        <p class="small directory-note">Demo directory · sample contact numbers</p>
+        <ul id="hotlines" aria-label="Emergency contacts">
+          <li
+            th:each="line : ${hotlines}"
+            th:data-office="${line.officeName()}"
+            th:data-number="${line.phoneNumber()}"
+            th:text="|${line.officeName()} · ${line.phoneNumber()}|"
+          ></li>
+        </ul>
+      </div>
+    </section>
+  </body>
+</html>

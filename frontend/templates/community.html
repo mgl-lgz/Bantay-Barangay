@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <body>
+    <section th:fragment="sk" class="community-page">
+      <header
+        th:replace="~{layout :: heading('SK Platform','Find the information you need here')}"
+      ></header>
+      <div class="community-banner sk-banner">
+        <h2>
+          <span>Sangguniang</span>
+          <span>Kabataan</span>
+          <span>Platform</span>
+        </h2>
+        <img src="/assets/art/sk-logo.png" alt="" />
+      </div>
+      <div class="community-list">
+        <article
+          th:each="event, row : ${activities}"
+          th:id="|post-${event.id()}|"
+          class="community-card event"
+          th:classappend="${row.first ? 'featured' : ''}"
+        >
+          <span th:if="${row.first}" class="tag">Latest announcement</span>
+          <div class="event-line">
+            <img th:if="${event.sampleArt() == 'volleyball'}" src="/assets/art/volleyball.png" alt="" />
+            <div>
+              <small th:text="${event.activityStatus()}"></small>
+              <h2 th:text="${event.title()}"></h2>
+              <p th:text="${#temporals.format(event.starts(),'MMMM d, yyyy')}"></p>
+              <p th:text="${event.location()}"></p>
+            </div>
+          </div>
+          <details>
+            <summary class="pill">View details →</summary>
+            <p class="preserve" th:text="${event.details()}"></p>
+            <small
+              th:text="|${#temporals.format(event.starts(),'MMM d, h:mm a')} – ${#temporals.format(event.ends(),'MMM d, yyyy, h:mm a')}|"
+            ></small>
+          </details>
+        </article>
+        <p class="empty" th:if="${activities.isEmpty()}">
+          SK activities will appear here when the officer publishes an event.
+        </p>
+      </div>
+    </section>
+    <section th:fragment="jobs" class="community-page">
+      <header th:replace="~{layout :: heading('Jobs','Find local job opportunities.')}"></header>
+      <div class="community-banner jobs-banner">
+        <h2>Need Help?</h2>
+        <img src="/assets/art/pushpin.png" alt="" />
+      </div>
+      <div class="community-list">
+        <span class="all-filter">
+          <img src="/assets/art/grid.png" alt="" />
+          All
+        </span>
+        <article th:each="j : ${jobs}" th:id="|post-${j.id()}|" class="community-card job">
+          <img
+            th:src="${#lists.contains({'dole','sm','deped'},j.sampleArt()) ? '/assets/art/' + j.sampleArt() + '.png' : '/assets/art/jobs.png'}"
+            alt=""
+          />
+          <div>
+            <h2 th:text="${j.title()}"></h2>
+            <p th:if="${!#strings.isEmpty(j.sampleArt())}" th:text="${j.details()}"></p>
+            <p class="job-place" th:text="${j.location()}"></p>
+            <p th:text="|Deadline · ${#temporals.format(j.ends(),'MMM d, yyyy')}|"></p>
+            <details>
+              <summary class="pill">View details →</summary>
+              <p class="preserve" th:text="${j.details()}"></p>
+              <p
+                th:if="${applications.containsKey(j.id())}"
+                th:text="|Your application · ${applications.get(j.id()).status()}|"
+              ></p>
+              <form
+                th:if="${j.accepting() and !applications.containsKey(j.id())}"
+                th:action="@{/resident/jobs/{id}/apply(id=${j.id()})}"
+                method="post"
+              >
+                <label>
+                  Application message
+                  <textarea name="note" required maxlength="2000"></textarea>
+                </label>
+                <button>Apply for job</button>
+              </form>
+            </details>
+          </div>
+        </article>
+        <p class="empty" th:if="${jobs.isEmpty()}">There are no open jobs or applications yet.</p>
+      </div>
+    </section>
+    <section th:fragment="guide" class="community-page">
+      <header
+        th:replace="~{layout :: heading('Barangay Guide','Find the information you need here')}"
+      ></header>
+      <div class="community-banner guide-banner">
+        <h2>Need Help?</h2>
+        <p>
+          We’re here to guide you
+          <br />
+          with barangay services
+        </p>
+        <img src="/assets/art/signpost.png" alt="" />
+      </div>
+      <div class="community-list">
+        <span class="all-filter">
+          <img src="/assets/art/grid.png" alt="" />
+          All
+        </span>
+        <article class="community-card guide-card">
+          <img src="/assets/art/identity.png" alt="" />
+          <div>
+            <h2>ID &amp; Registration</h2>
+            <p>PhilHealth ID, registration, and licenses.</p>
+            <a class="pill" th:href="${registrationUrl}" target="_blank" rel="noopener">
+              View details ↗
+            </a>
+          </div>
+        </article>
+        <article class="community-card guide-card">
+          <img src="/assets/art/benefits.png" alt="" />
+          <div>
+            <h2>Benefits &amp; Contributions</h2>
+            <p>Membership, benefits and contributions.</p>
+            <a class="pill" th:href="${benefitsUrl}" target="_blank" rel="noopener">View details ↗</a>
+          </div>
+        </article>
+        <article class="community-card guide-card">
+          <img src="/assets/art/requirements.png" alt="" />
+          <div>
+            <h2>Services and Requirements</h2>
+            <p>Steps and requirements for barangay services.</p>
+            <a class="pill" href="/resident/requests">View services →</a>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section th:fragment="transparency" class="community-page">
+      <header th:replace="~{layout :: heading('TRANSPARENCY','')}"></header>
+      <div class="transparency-list">
+        <section class="transparency-card">
+          <img src="/assets/art/hall.png" alt="" />
+          <h2>Projects</h2>
+          <p>Track incoming, ongoing and completed barangay projects.</p>
+          <details>
+            <summary class="pill">
+              View records (
+              <span th:text="${projects.size()}"></span>
+              ) →
+            </summary>
+            <p th:if="${projects.isEmpty()}">No records published yet.</p>
+            <article th:each="entry : ${projects}" th:id="|post-${entry.id()}|">
+              <small>Project</small>
+              <h3 th:text="${entry.title()}"></h3>
+              <b class="tag" th:text="${entry.phase()}"></b>
+              <p class="preserve" th:text="${entry.details()}"></p>
+            </article>
+          </details>
+        </section>
+        <section class="transparency-card">
+          <img src="/assets/art/benefits.png" alt="" />
+          <h2>People’s Budget</h2>
+          <p>See how barangay funds are allocated.</p>
+          <details>
+            <summary class="pill">
+              View records (
+              <span th:text="${budgets.size()}"></span>
+              ) →
+            </summary>
+            <p th:if="${budgets.isEmpty()}">No records published yet.</p>
+            <article th:each="entry : ${budgets}" th:id="|post-${entry.id()}|">
+              <small>Budget entry</small>
+              <h3 th:text="${entry.title()}"></h3>
+              <b th:text="|₱${entry.amount()} · ${entry.period()}|"></b>
+              <p class="preserve" th:text="${entry.details()}"></p>
+            </article>
+          </details>
+        </section>
+        <section class="transparency-card">
+          <img src="/assets/art/document.png" alt="" />
+          <h2>Financial Reports</h2>
+          <p>Review published amounts and reporting periods.</p>
+          <details>
+            <summary class="pill">
+              View records (
+              <span th:text="${finances.size()}"></span>
+              ) →
+            </summary>
+            <p th:if="${finances.isEmpty()}">No records published yet.</p>
+            <article th:each="entry : ${finances}" th:id="|post-${entry.id()}|">
+              <small>Financial report</small>
+              <h3 th:text="${entry.title()}"></h3>
+              <b th:text="|₱${entry.amount()} · ${entry.period()}|"></b>
+              <p class="preserve" th:text="${entry.details()}"></p>
+            </article>
+          </details>
+        </section>
+      </div>
+    </section>
+  </body>
+</html>

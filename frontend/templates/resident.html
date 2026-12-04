@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{layout :: head(${#strings.capitalize(#strings.replace(page,'-',' '))})}"></head>
+  <body>
+    <main class="phone resident" th:data-page="${page}">
+      <div id="resident-content" th:hidden="${page == 'report'}">
+        <p th:replace="~{layout :: flash}"></p>
+        <th:block th:switch="${page}">
+          <th:block th:case="'home'"><section th:replace="~{home :: screen}"></section></th:block>
+          <th:block th:case="'emergency'">
+            <section th:replace="~{services :: emergency}"></section>
+          </th:block>
+          <th:block th:case="'requests'">
+            <section th:replace="~{services :: requests}"></section>
+          </th:block>
+          <th:block th:case="'account'">
+            <section th:replace="~{history :: account}"></section>
+          </th:block>
+          <th:block th:case="'request-history'">
+            <section th:replace="~{history :: requests}"></section>
+          </th:block>
+          <th:block th:case="'report-history'">
+            <section th:replace="~{history :: reports}"></section>
+          </th:block>
+          <th:block th:case="'jobs'"><section th:replace="~{community :: jobs}"></section></th:block>
+          <th:block th:case="'sk'"><section th:replace="~{community :: sk}"></section></th:block>
+          <th:block th:case="'guide'"><section th:replace="~{community :: guide}"></section></th:block>
+          <th:block th:case="'transparency'">
+            <section th:replace="~{community :: transparency}"></section>
+          </th:block>
+        </th:block>
+      </div>
+      <section th:replace="~{report :: wizard}"></section>
+    </main>
+    <nav th:replace="~{layout :: nav}"></nav>
+  </body>
+</html>

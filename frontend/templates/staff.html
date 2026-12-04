@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head th:replace="~{layout :: head('Staff dashboard')}"></head>
+  <body class="staff-body">
+    <main class="staff">
+      <header class="staff-head">
+        <div>
+          <p>Bantay Barangay</p>
+          <h1
+            th:text="${admin ? 'Admin dashboard' : (actor.role().name() == 'SK' ? 'SK officer dashboard' : 'BESU coordinator dashboard')}"
+          ></h1>
+          <span th:text="|Magandang araw, ${actor.fullName()}|"></span>
+        </div>
+        <form th:action="@{/logout}" method="post"><button class="secondary">Sign out</button></form>
+      </header>
+      <nav class="staff-tabs" aria-label="Staff dashboard">
+        <a
+          th:each="item : ${tabs}"
+          th:href="@{/staff(tab=${item})}"
+          th:text="${item}"
+          th:attr="aria-current=${item == tab ? 'page' : null}"
+        ></a>
+      </nav>
+      <div class="staff-main">
+        <p th:replace="~{layout :: flash}"></p>
+        <h2 th:text="${tab}"></h2>
+        <div th:switch="${tab}">
+          <section th:case="'Appointments'">
+            <form class="staff-card" th:if="${admin}" th:action="@{/staff/admin/days}" method="post">
+              <h3>Open a booking date</h3>
+              <p>Each session has 100 places.</p>
+              <label>
+                Booking date
+                <input type="date" name="date" th:min="${today}" required />
+              </label>
+              <button name="open" value="true">Open date</button>
+            </form>
+            <h3>Session availability</h3>
+            <p th:if="${calendar.isEmpty()}">There are no open dates.</p>
+            <article class="staff-card session-row" th:each="day : ${calendar}">
+              <h4 th:text="${#temporals.format(day.date(),'EEEE, MMMM d, yyyy')}"></h4>
+              <p th:text="|Morning · ${day.morning()} places left|"></p>
+              <p th:text="|Afternoon · ${day.afternoon()} places left|"></p>
+              <form th:if="${admin}" th:action="@{/staff/admin/days}" method="post">
+                <input type="hidden" name="date" th:value="${day.date()}" />
+                <button class="secondary" name="open" value="false">Close date</button>
+              </form>
+            </article>
+            <section th:if="${admin}"><div th:replace="~{staff-parts :: bookings}"></div></section>
+          </section>
+          <section th:case="'Requests'">
+            <h3>Service requests</h3>
+            <p th:if="${services.isEmpty()}">No service requests received yet.</p>
+            <article class="staff-card" th:each="e : ${services}" th:with="r=${e.request()}">
+              <h4 th:text="${r.category().label}"></h4>
+              <p th:text="${names.get(r.residentId())}"></p>
+              <p class="preserve" th:text="${r.details()}"></p>
+              <div th:replace="~{staff-parts :: decision(${r},'requests')}"></div>
+            </article>
+            <div th:replace="~{staff-parts :: bookings}"></div>
+          </section>
+          <section th:case="'Reports'">
+            <p th:if="${reports.isEmpty()}">No reports received yet.</p>
+            <article class="staff-card" th:each="r : ${reports}">
+              <span class="status" th:data-state="${r.status()}" th:text="${r.status().label}"></span>
+              <h3 th:text="|Report #${r.reportId()} · ${r.details().category().label}|"></h3>
+              <p
+                th:text="|${names.get(r.residentId())} · ${#temporals.format(r.filedAt(),'MMM d, yyyy, h:mm a')}|"
+              ></p>
+              <p th:text="|${r.details().severity().label} · ${r.details().location()}|"></p>
+              <p class="preserve" th:text="${r.description()}"></p>
+              <a
+                class="text-link"
+                th:if="${r.attachment().isPresent()}"
+                th:href="@{/media/reports/{id}(id=${r.reportId()})}"
+                target="_blank"
+                rel="noopener"
+              >
+                View attachment ↗
+              </a>
+              <form
+                th:if="${r.status().next() != null}"
+                th:action="@{/staff/admin/reports/{id}(id=${r.reportId()})}"
+                method="post"
+              >
+                <button
+                  name="next"
+                  th:value="${r.status().next().name()}"
+                  th:text="|Mark ${r.status().next().label}|"
+                ></button>
+              </form>
+            </article>
+          </section>
+          <section th:case="'Activities'">
+            <form class="staff-card" th:action="@{/staff/sk/activities}" method="post">
+              <h3>Publish an activity</h3>
+              <input th:replace="~{layout :: key}" />
+              <label>
+                Title
+                <input name="title" maxlength="120" required />
+              </label>
+              <label>
+                Location
+                <input name="place" maxlength="200" required />
+              </label>
+              <div class="field-pair">
+                <label>
+                  Starts
+                  <input name="start" type="datetime-local" required />
+                </label>
+                <label>
+                  Ends
+                  <input name="end" type="datetime-local" required />
+                </label>
+              </div>
+              <label>
+                Details
+                <textarea name="details" maxlength="4000" required></textarea>
+              </label>
+              <button>Publish activity</button>
+            </form>
+            <h3>Published activities</h3>
+            <p th:if="${activities.isEmpty()}">No entries yet.</p>
+            <article class="staff-card" th:each="item : ${activities}">
+              <span class="status" th:text="${item.activityStatus()}"></span>
+              <h4 th:text="${item.title()}"></h4>
+              <p class="preserve" th:text="${item.details()}"></p>
+              <small
+                th:text="|${item.location()} · ${#temporals.format(item.starts(),'MMM d, yyyy, h:mm a')}|"
+              ></small>
+            </article>
+          </section>
+          <section th:case="'Jobs'">
+            <form class="staff-card" th:action="@{/staff/besu/jobs}" method="post">
+              <h3>Post an open job</h3>
+              <input th:replace="~{layout :: key}" />
+              <label>
+                Title
+                <input name="title" maxlength="120" required />
+              </label>
+              <label>
+                Location
+                <input name="place" maxlength="200" required />
+              </label>
+              <label>
+                Application deadline
+                <input name="deadline" type="date" th:min="${today}" required />
+              </label>
+              <label>
+                Details
+                <textarea name="details" maxlength="4000" required></textarea>
+              </label>
+              <button>Publish job</button>
+            </form>
+            <h3>Your job postings</h3>
+            <p th:if="${jobs.isEmpty()}">No entries yet.</p>
+            <article class="staff-card" th:each="item : ${jobs}">
+              <span class="status" th:text="${item.accepting() ? 'Open' : 'Closed'}"></span>
+              <h4 th:text="${item.title()}"></h4>
+              <p class="preserve" th:text="${item.details()}"></p>
+              <small
+                th:text="|${item.location()} · ${#temporals.format(item.ends(),'MMM d, yyyy')}|"
+              ></small>
+              <form
+                th:if="${item.accepting()}"
+                th:action="@{/staff/besu/jobs/{id}/close(id=${item.id()})}"
+                method="post"
+              >
+                <button class="secondary">Close job</button>
+              </form>
+            </article>
+          </section>
+          <section th:case="'Applications'">
+            <p th:if="${applications.isEmpty()}">No applications received yet.</p>
+            <article class="staff-card" th:each="a : ${applications}">
+              <span class="status" th:text="${a.status()}"></span>
+              <h3 th:text="${a.job()}"></h3>
+              <b th:text="${a.resident()}"></b>
+              <p class="preserve" th:text="${a.note()}"></p>
+              <form
+                th:if="${a.status() == 'Received'}"
+                th:action="@{/staff/besu/applications}"
+                method="post"
+              >
+                <input type="hidden" name="job" th:value="${a.jobId()}" />
+                <input type="hidden" name="resident" th:value="${a.residentId()}" />
+                <div class="actions">
+                  <button name="status" value="Shortlisted">Shortlist</button>
+                  <button class="secondary" name="status" value="Declined">Decline</button>
+                </div>
+              </form>
+            </article>
+          </section>
+          <section th:case="'Announcements'">
+            <form class="staff-card" th:action="@{/staff/admin/announcements}" method="post">
+              <h3>Publish an announcement</h3>
+              <input th:replace="~{layout :: key}" />
+              <label>
+                Title
+                <input name="title" maxlength="120" required />
+              </label>
+              <label>
+                Home card summary
+                <textarea name="summary" maxlength="240" required></textarea>
+              </label>
+              <label>
+                Details
+                <textarea name="details" maxlength="4000" required></textarea>
+              </label>
+              <button>Publish announcement</button>
+            </form>
+            <h3>Published announcements</h3>
+            <p th:if="${notices.isEmpty()}">No entries yet.</p>
+            <article class="staff-card" th:each="item : ${notices}">
+              <h4 th:text="${item.title()}"></h4>
+              <p th:text="${item.summary()}"></p>
+              <small th:text="${item.date()}"></small>
+            </article>
+          </section>
+          <section th:case="'Suggestions'">
+            <p th:if="${suggestions.isEmpty()}">No resident suggestions received yet.</p>
+            <article class="staff-card" th:each="s : ${suggestions}">
+              <h3 th:text="${s.resident()}"></h3>
+              <p class="preserve" th:text="${s.message()}"></p>
+            </article>
+          </section>
+          <section th:case="'Transparency'">
+            <form class="staff-card" th:action="@{/staff/admin/transparency}" method="post">
+              <h3>Publish a public record</h3>
+              <input th:replace="~{layout :: key}" />
+              <label>
+                Section
+                <select id="record-kind" name="kind">
+                  <option value="PROJECT">Projects</option>
+                  <option value="BUDGET">People’s Budget</option>
+                  <option value="FINANCE">Financial Reports</option>
+                </select>
+              </label>
+              <label>
+                Title
+                <input name="title" maxlength="120" required />
+              </label>
+              <fieldset id="project-fields">
+                <label>
+                  Project status
+                  <select name="phase">
+                    <option th:each="p : ${phases}" th:text="${p}"></option>
+                  </select>
+                </label>
+              </fieldset>
+              <fieldset id="money-fields" hidden disabled>
+                <div class="field-pair">
+                  <label>
+                    Amount in pesos
+                    <input name="amount" type="number" min="0" step=".01" required />
+                  </label>
+                  <label>
+                    Reporting period
+                    <input name="period" maxlength="80" required />
+                  </label>
+                </div>
+              </fieldset>
+              <label>
+                Details
+                <textarea name="details" maxlength="4000" required></textarea>
+              </label>
+              <button>Publish record</button>
+            </form>
+            <h3>Projects</h3>
+            <p th:if="${projects.isEmpty()}">No entries yet.</p>
+            <article class="staff-card" th:each="item : ${projects}">
+              <h4 th:text="${item.title()}"></h4>
+              <p class="preserve" th:text="${item.details()}"></p>
+              <form th:action="@{/staff/admin/projects/{id}(id=${item.id()})}" method="post">
+                <label>
+                  Project status
+                  <select name="phase">
+                    <option
+                      th:each="p : ${phases}"
+                      th:value="${p}"
+                      th:text="${p}"
+                      th:selected="${p == item.phase()}"
+                    ></option>
+                  </select>
+                </label>
+                <button>Update project</button>
+              </form>
+            </article>
+            <h3>People’s Budget</h3>
+            <p th:if="${budgets.isEmpty()}">No entries yet.</p>
+            <article class="staff-card" th:each="item : ${budgets}">
+              <h4 th:text="${item.title()}"></h4>
+              <p class="preserve" th:text="${item.details()}"></p>
+              <b th:text="|₱${item.amount()} · ${item.period()}|"></b>
+            </article>
+            <h3>Financial Reports</h3>
+            <p th:if="${finances.isEmpty()}">No entries yet.</p>
+            <article class="staff-card" th:each="item : ${finances}">
+              <h4 th:text="${item.title()}"></h4>
+              <p class="preserve" th:text="${item.details()}"></p>
+              <b th:text="|₱${item.amount()} · ${item.period()}|"></b>
+            </article>
+          </section>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
