@@ -2,8 +2,7 @@
 
 # 🏛️ Bantay Barangay
 
-A mobile-first citizen-service website for **one Philippine barangay**.
-Book hall appointments, track community reports, and read barangay projects and finances from your phone.
+**A mobile-first website where residents book barangay appointments, track their reports, and see where public funds go.**
 
 ![Java](https://img.shields.io/badge/Java-backend-444?style=for-the-badge&logo=openjdk&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-JDBC-444?style=for-the-badge&logo=sqlite&logoColor=white)
@@ -11,13 +10,21 @@ Book hall appointments, track community reports, and read barangay projects and 
 ![JavaScript](https://img.shields.io/badge/Vanilla-JavaScript-444?style=for-the-badge&logo=javascript&logoColor=white)
 ![Status](https://img.shields.io/badge/status-in%20development-yellow?style=for-the-badge)
 
-[The Problem](#-the-problem) · [Features](#-features) · [Scope](#-project-scope) · [Architecture](#-architecture) · [Booking Flow](#-how-a-booking-works) · [Data Model](#-data-model) · [Getting Started](#-getting-started) · [Roadmap](#-roadmap) · [Team](#-team)
+[About](#-about-the-project) · [Problem](#-problem-being-addressed) · [Objectives](#-project-objectives) · [Users](#-target-users) · [Features](#-main-features) · [Tech](#-technologies-used) · [Team](#-team-members-and-roles) · [OOP](#-oop-concepts-demonstrated) · [Run](#-running-the-program) · [Screenshots](#-sample-screenshots-and-design) · [Limits](#-known-limitations) · [Future](#-future-improvements)
 
 </div>
 
 ---
 
-## 📌 The Problem
+## 📖 About the Project
+
+**Bantay Barangay** is a mobile-first website for one Philippine barangay. Residents use it to book document appointments, report community concerns, send service requests, and read barangay information. Barangay staff use a simple dashboard to publish appointment slots, review requests and reports, and update statuses.
+
+The backend is written in **Java** with the JDK's built-in `HttpServer` and **SQLite** through JDBC. The frontend uses plain HTML, CSS, and JavaScript. Java owns the rules; the browser only shows screens and sends requests.
+
+---
+
+## 📌 Problem Being Addressed
 
 A resident travels to the barangay hall, waits in line, and only then learns that the service is closed or the official is out.
 
@@ -25,8 +32,8 @@ Bantay Barangay lets residents answer three questions **before leaving home**:
 
 | # | Question | Answer on the website |
 |---|----------|-----------------------|
-| 1 | *When can I visit for this service?* | Pick an open date and choose Morning or Afternoon |
-| 2 | *Is my appointment still confirmed?* | Current status on Home, with a “Needs Rescheduling” alert |
+| 1 | *Can I book a time for this service?* | Pick a staff-published date and time slot |
+| 2 | *Is my appointment still confirmed?* | Next appointment on Home, with the current decision in Request History |
 | 3 | *What is my visit for, and what should I bring?* | Appointment slip with purpose and requirements |
 
 Two more goals support the main one:
@@ -36,9 +43,32 @@ Two more goals support the main one:
 
 ---
 
-## ✨ Features
+## 🎯 Project Objectives
 
-### 👤 Citizen website
+1. Let residents **book a time for a barangay service** before leaving home.
+2. Let residents see whether an appointment is **still confirmed**, and tell them clearly when it needs rescheduling.
+3. Show **what the visit is for and what to bring** on an appointment slip.
+4. Help residents **track reported community concerns** using a reference number.
+5. Make **barangay projects and financial information** easier to access.
+6. Give staff a **simple dashboard** to publish slots, review requests, and update statuses.
+7. Apply **abstraction, encapsulation, inheritance, and polymorphism** in a working Java backend.
+
+---
+
+## 👤 Target Users
+
+| User | How they use it | Device |
+|------|-----------------|--------|
+| **Residents** | Book appointments, report concerns, send requests, check statuses, read barangay information | Mostly phones |
+| **Barangay staff** | View session availability and use role-specific tools for bookings, reports, youth activities or job postings | Desktop |
+
+BESU and SK officials are possible future users once editing tools exist. For now their pages use sample content.
+
+---
+
+## ✨ Main Features
+
+### 👤 Citizen website (Phone)
 
 After login, five persistent bottom tabs:
 
@@ -48,7 +78,7 @@ After login, five persistent bottom tabs:
 | 🚨 **Emergency** | Each office has a sample number with a one-tap copy button. |
 | 📝 **Report** | Take or choose a photo or video, choose one of six categories, and submit a description, severity and location. Follow the report number in Report History. |
 | 📄 **Request** | Barangay Facilities, Medical Assistance, Transportation Assistance, and **Documents** (the main appointment workflow). |
-| 👥 **Account** | Basic account details, **My Reports**, and **My Requests**, each showing reference number, date, status, and staff note. |
+| 👥 **Account** | Basic profile details, **Report History**, **Request History**, and Sign out. Each history item shows reference number, date, status, and staff note. |
 
 <details>
 <summary><b>Report categories</b></summary>
@@ -60,7 +90,7 @@ Waste Management · Environment · Barangay Services and Facilities · Public In
 <details>
 <summary><b>Home sections</b></summary>
 
-- **Barangay Guide** — *ID Registration & Licenses* and *Benefits & Contributions* (independently selectable)
+- **Barangay Guide** — *ID & Registration*, *Benefits & Contributions*, and *Services and Requirements* (selectable cards with an “All” filter)
 - **Jobs** — BESU-managed job listings and details
 - **SK Platform** — programs and posts from SK officials
 - **Transparency** — *Financial Reports*, *People’s Budget*, and *Projects* show published records. The admin supplies the amounts, reporting periods and project updates.
@@ -75,16 +105,14 @@ Waste Management · Environment · Barangay Services and Facilities · Public In
 
 Every staff action becomes visible on the citizen side after refresh.
 
----
-
-## 🎯 Project Scope
+### Project scope
 
 | Level | Item | Notes |
 |-------|------|-------|
 | ✅ **Must build** | Login with demo accounts (2 residents, 1 official/admin, 1 BESU coordinator, 1 SK officer) | No registration or password recovery |
 | ✅ **Must build** | Document appointment booking on admin-opened dates | Up to 100 confirmed requests each morning and 100 each afternoon, shared across documents |
 | ✅ **Must build** | Appointment slip (Home, confirmation, Request History) | Same layout everywhere |
-| ✅ **Must build** | Rescheduling flow (“Needs Rescheduling” → another available session) | Staff note shown to resident |
+| Planned | Rescheduling flow (“Needs Rescheduling” → another available session) | Staff note shown to resident |
 | ✅ **Must build** | Report submission, reference number, staff status updates, Report History | Refresh shows latest status |
 | ✅ **Must build** | My Requests / My Reports with account isolation | Residents see only their own records |
 | ✅ **Must build** | Staff dashboard | Open dates, bookings, requests, reports |
@@ -97,11 +125,28 @@ Every staff action becomes visible on the citizen side after refresh.
 
 ---
 
+## 🔧 Technologies Used
+
+| Area | Technology |
+|------|------------|
+| **Backend language** | Java |
+| **Web server** | JDK built-in `HttpServer` (no Spring Boot) |
+| **Database** | SQLite, accessed through JDBC |
+| **Build tool** | Gradle (wrapper included in the repository) |
+| **Frontend** | HTML, CSS, and vanilla JavaScript (`fetch` for requests) |
+| **Typeface** | Inter |
+| **UI design** | Figma |
+| **Version control** | Git and GitHub |
+
+**Why this stack?** The built-in server and plain JavaScript mean there is no framework to learn on a short deadline, and a single SQLite file is easy to reset and carry to a demo.
+
+---
+
 ## 🧱 Architecture
 
 ```mermaid
 flowchart LR
-    A["Phone / Desktop Browser<br/>HTML + CSS + JavaScript"] -- "HTTP" --> B["Spring Boot<br/>controllers"]
+    A["Phone / Desktop Browser<br/>HTML + CSS + JavaScript"] -- "fetch (JSON)" --> B["Java HttpServer<br/>handlers"]
     B --> C["Services<br/>rules and permissions"]
     C --> D["Repositories<br/>JDBC"]
     D --> E[("SQLite file")]
@@ -115,74 +160,34 @@ flowchart LR
 | **Handlers** | Read the request, call a service, return JSON |
 | **Services** | Booking rules, permissions, report status changes |
 | **Repositories** | All SQL and JDBC code |
-| **SQLite** | Stores the appointment calendar, confirmed document bookings and their requirements. It enforces the 100-request limit for each date and session. |
+| **SQLite** | Stores data and enforces the final one-resident-per-slot rule |
 
 > The browser never decides who may do what. **Java owns permissions, booking rules, status changes, and database operations.**
 
 ### Why this stack?
 
-- **Spring Boot Web** serves HTTP requests from browsers on computers and phones.
+- **JDK `HttpServer`** — no framework to learn, fits a one-month classroom demo.
 - **SQLite + JDBC** — a single file database, easy to reset and carry to the defense.
 - **Vanilla JS** — no build tools, easy to test on a real phone.
 
 ---
 
-## 🎟️ How a Booking Works
+## 🎫 How a Booking Works
 
-An official opens a date. Residents choosing a **Barangay Clearance** see the remaining places for Morning and Afternoon. The 100th confirmation fills its session. Closing and reopening the date preserves earlier confirmations and counts.
-
-The Java schedule saves bookings in SQLite. The diagram includes the planned browser and HTTP steps.
-
-```mermaid
-sequenceDiagram
-    actor R as Resident
-    participant B as Browser (JS)
-    participant H as Java Handler
-    participant S as BookingService
-    participant D as SQLite
-
-    R->>B: Chooses a date and Morning or Afternoon, taps Confirm
-    B->>H: POST /api/bookings (requestId, date, session)
-    H->>S: Book the resident's document request
-    S->>S: Verify the resident owns the request
-    S->>D: Check the date is open and reserve a place in one transaction
-    alt Session has space
-        D-->>S: Success
-        S-->>H: Booking with reference number
-        H-->>B: 201 Created
-        B-->>R: Appointment slip
-    else Date closed or session full
-        D-->>S: No place available
-        S-->>H: Session unavailable
-        H-->>B: 409 Conflict
-        B-->>R: Choose another session or date
-    end
-```
-
-**If the official becomes unavailable**
-
-1. Staff marks the booking **Needs Rescheduling** and writes a note.
-2. If new bookings must stop for the whole date, staff closes that date.
-3. On refresh, the resident’s Home shows a clear alert with the staff note.
-4. The resident picks another available date and session.
-5. The old booking is closed as **Rescheduled** (kept as history). A new booking is created and linked to it.
-
-> ⚠️ **Appointment status and document readiness are separate.**
-> *Appointment Confirmed* means “you have a date and a Morning or Afternoon session to visit.”
-> *Ready for Pickup* means “the document can be claimed.”
+An admin opens a date. A resident chooses a document and a Morning or Afternoon session. SQLite confirms the booking and assigns a reference number while space remains. Each session accepts up to 100 bookings. The admin can approve the request and mark it complete when the resident claims the document. A declined request shows the reason in Request History.
 
 ---
 
-## 🗄️ Data Model
+## 💾 Data Model
 
-The diagram describes the broader project plan. The implemented appointment tables are defined in [appointments.sql](backend/src/main/resources/db/appointments.sql).
+The diagram records the original design proposal. The current booking tables and capacity rules are described below.
 
 ```mermaid
 erDiagram
     USERS ||--o{ SERVICE_REQUESTS : submits
     USERS ||--o{ REPORTS : files
     SERVICE_REQUESTS ||--o{ BOOKINGS : has
-    APPOINTMENT_DAYS ||--o{ BOOKINGS : receives
+    APPOINTMENT_SLOTS ||--o{ BOOKINGS : receives
 
     USERS {
         int id PK
@@ -198,23 +203,25 @@ erDiagram
         string category
         string document_type
         string document_status "Not Started, Processing, Ready for Pickup"
-        string status "Submitted, Approved, Complete, Declined"
-        string decline_reason
+        string status "Pending Review, Approved, Closed"
         string staff_note
         string created_at
     }
-    APPOINTMENT_DAYS {
-        string appointment_date PK
-        boolean open
-        int opened_by FK
+    APPOINTMENT_SLOTS {
+        int id PK
+        string document_type
+        string slot_date
+        string start_time
+        string end_time
+        string official_name
+        string status "Open, Unavailable"
     }
     BOOKINGS {
         int id PK
         int request_id FK
-        string appointment_date FK
-        string session "Morning, Afternoon"
+        int slot_id FK
         int resident_id FK
-        string status "Confirmed, Needs Rescheduling, Rescheduled, Cancelled, Claimed, Declined"
+        string status "Confirmed, Needs Rescheduling, Rescheduled, Cancelled"
         int rescheduled_from FK
         string staff_note
     }
@@ -247,37 +254,155 @@ erDiagram
 
 ---
 
-## ☕ Java Class Map (planned)
+## 👥 Team Members and Roles
 
-| Class | Owns | Example responsibility |
-|-------|------|------------------------|
-| `User` | Identity and role | Knows if someone is a resident or staff |
-| `Report` | Report data and its allowed status moves | `Submitted → In Progress → Resolved`; rejects invalid jumps |
-| `ServiceRequest` | Request data and document readiness | Tracks status separately from the appointment |
-| `AppointmentSchedule` | Open dates and remaining places per session | Open or close a day and confirm an eligible request |
-| `DocumentAppointment` | Resident's appointment slip | Date, session, purpose, status and reference number |
-| `ReportService` | Report rules | Only staff change priority and status |
-| `RequestRepository` | SQL for requests, dates and bookings | Insert, find by resident, find available sessions |
-| `ReportRepository` | SQL for reports | Insert, list by resident, update status |
+| Name | Role | GitHub |
+|------|------|--------|
+| Member 1 | Backend and database | [@mgl-lgz](https://github.com/mgl-lgz) |
+| Member 2 | UI and Documentation | [@butiongiya](https://github.com/butiongiya) |
+| Member 3 | Staff dashboard and testing | [@dnvc0](https://github.com/dnvc0) |
 
-**Design choice we can defend:** no inheritance tree. Reports and requests have different rules, so they are separate classes. Encapsulation (status moves go through methods) and clear service/repository roles are enough.
+*BS Computer Science · Batangas State University*
 
 ---
 
-## 🎨 Design
+## ☕ OOP Concepts Demonstrated
 
-<p align="center">
-  <img src="docs/screenshots/home-design.png" alt="Home screen design (Figma)" width="300">
-  <br>
-  <sub>Home screen design from Figma</sub>
-</p>
+The following class diagram and examples describe the team’s proposed OOP design. The current Java implementation is under `backend/src/main/java/cachemebaby/example/demo/`.
 
-- **Look:** dark green background with a lighter green appointment card and a scenic header image.
-- **Font:** Inter
-- **Navigation:** five bottom tabs (Home, Emergency, Report, Request, Account). Report is the highlighted center button in red.
-- **Home layout:** the next appointment sits at the top with its schedule and requirements, followed by shortcuts to request a service and report a concern, then Quick Access tiles.
-- Readable on small phones, with status shown in **words, not just color**.
-- The same appointment slip layout is reused on the confirmation screen, Home, and Request History.
+### Class diagram
+
+```mermaid
+classDiagram
+    class User {
+        <<abstract>>
+        -int id
+        -String username
+        -String fullName
+        +canPublishSlots() boolean
+        +homeScreen() String
+    }
+    class Resident
+    class Staff
+
+    class Submission {
+        <<abstract>>
+        -String referenceNo
+        -int residentId
+        -String status
+        -String staffNote
+        +allowedNextStatuses() List
+        +changeStatus(String next)
+    }
+    class Report {
+        -String category
+        -String residentSeverity
+        -String staffPriority
+        -String location
+    }
+    class ServiceRequest {
+        -String category
+        -String documentType
+        -String documentStatus
+    }
+
+    class AppointmentSlot {
+        -String date
+        -String startTime
+        -String officialName
+        -String status
+        +markUnavailable()
+    }
+    class Booking {
+        -String status
+        -int rescheduledFrom
+    }
+
+    class BookingService
+    class RequestRepository {
+        <<interface>>
+    }
+    class JdbcRequestRepository
+
+    User <|-- Resident
+    User <|-- Staff
+    Submission <|-- Report
+    Submission <|-- ServiceRequest
+    Resident "1" --> "many" Submission : files
+    ServiceRequest "1" --> "many" Booking : has
+    AppointmentSlot "1" --> "many" Booking : receives
+    BookingService ..> RequestRepository : uses
+    JdbcRequestRepository ..|> RequestRepository
+```
+
+### Class responsibilities
+
+| Class | Owns | Example responsibility |
+|-------|------|------------------------|
+| `User` (abstract) | Shared identity: id, username, full name | Defines what every user can do |
+| `Resident` | A resident account | Can file reports and requests, sees only their own |
+| `Staff` | A staff account | Can publish slots, set priority, and update statuses |
+| `Submission` (abstract) | Shared fields: reference number, resident, status, staff note | Guards status changes through `changeStatus()` |
+| `Report` | Category, severity, priority, location | `Submitted → In Progress → Resolved` |
+| `ServiceRequest` | Category, document type, document readiness | `Pending Review → Approved → Closed`, tracked separately from the appointment |
+| `AppointmentSlot` | Date, time, official, availability | `markUnavailable()` |
+| `Booking` | Link between one request and one slot | Holds the appointment status and the previous booking link |
+| `BookingService` | Booking rules | Slot must be open, resident owns the request, handles conflicts, runs reschedule |
+| `ReportService` | Report rules | Only staff change priority and status |
+| `RequestRepository` (interface) | The list of database operations the services need | Insert, find by resident, find open slots |
+| `JdbcRequestRepository` | The SQLite/JDBC version of that interface | All SQL for requests, slots, and bookings |
+
+### The four OOP pillars in this project
+
+| Pillar | Where it shows up |
+|--------|-------------------|
+| **Abstraction** | Services depend on the `RequestRepository` interface, not on SQL. `User` and `Submission` are abstract because only their children exist in real life. |
+| **Encapsulation** | Fields are private. A submission's status changes only through `changeStatus()`, which rejects invalid jumps. |
+| **Inheritance** | `Resident` and `Staff` extend `User`. `Report` and `ServiceRequest` extend `Submission`. Each parent holds fields that really are shared. |
+| **Polymorphism** | `canPublishSlots()` and `allowedNextStatuses()` are overridden, so the same call behaves differently for a resident vs. staff, or a report vs. a request. |
+
+**Why inheritance is used here:** `Report` and `ServiceRequest` share a reference number, an owner, a status, and a staff note, but follow different status rules. The parent holds what is shared. The children override what differs. We did not add inheritance anywhere else.
+
+---
+
+## 🚀 Running the Program
+
+Start the local portal from the repository root using the [demo sign-in instructions](#sign-in-to-the-local-portal). To try it on another device, follow the [phone setup](#check-the-connection-from-a-phone).
+
+---
+
+## 📸 Sample Screenshots and Design
+
+Figma designs of the resident screens (phone size).
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/home-design.png" width="200" alt="Home"><br><sub><b>Home</b><br>Next appointment and shortcuts</sub></td>
+    <td align="center"><img src="docs/screenshots/emergency.png" width="200" alt="Emergency"><br><sub><b>Emergency</b><br>Contacts with call buttons</sub></td>
+    <td align="center"><img src="docs/screenshots/report.png" width="200" alt="Report"><br><sub><b>Report</b><br>Choose a category</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/request.png" width="200" alt="Request"><br><sub><b>Request</b><br>Service categories</sub></td>
+    <td align="center"><img src="docs/screenshots/account.png" width="200" alt="Account"><br><sub><b>Account</b><br>Profile and history</sub></td>
+    <td align="center"><img src="docs/screenshots/barangay-guide.png" width="200" alt="Barangay Guide"><br><sub><b>Barangay Guide</b><br>IDs, benefits, requirements</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/jobs.png" width="200" alt="Jobs"><br><sub><b>Jobs</b><br>Local job listings</sub></td>
+    <td align="center"><img src="docs/screenshots/sk-platform.png" width="200" alt="SK Platform"><br><sub><b>SK Platform</b><br>Announcements and events</sub></td>
+    <td align="center"><img src="docs/screenshots/transparency.png" width="200" alt="Transparency"><br><sub><b>Transparency</b><br>Financial reports, budget, projects</sub></td>
+  </tr>
+</table>
+
+*Login, document booking, the appointment slip, and the staff dashboard are still being designed.*
+
+**Design notes**
+
+- **Look:** a dark green gradient background, soft light-green cards, and nature photo headers.
+- **Font:** Inter, with a serif and script accent on some headers.
+- **Navigation:** five bottom tabs (Home, Emergency, Report, Request, Account). Report is the highlighted red center button. Inner pages such as Jobs and Guide have a back button.
+- **Home layout:** next appointment first, then shortcuts to request a service and report a concern, then Quick Access tiles.
+- **Statuses** are shown in **words, not just color** (for example the “Pending” label on requests).
+- The same appointment slip is reused on the confirmation screen, Home, and Request History.
 
 | Color | Hex |
 |-------|-----|
@@ -286,23 +411,6 @@ erDiagram
 | Page background (dark green) | `#031E09` to `#0E301E` |
 | Report button red | `#B92C2C` |
 
-<!--
-SCREENSHOTS: add more images by putting the files in docs/screenshots/ and uncommenting this block.
-
-<table>
-  <tr>
-    <td><img src="docs/screenshots/login.png" width="220" alt="Login"></td>
-    <td><img src="docs/screenshots/booking.png" width="220" alt="Document booking"></td>
-    <td><img src="docs/screenshots/slip.png" width="220" alt="Appointment slip"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Login</sub></td>
-    <td align="center"><sub>Document booking</sub></td>
-    <td align="center"><sub>Appointment slip</sub></td>
-  </tr>
-</table>
--->
-
 ```text
 ┌──────────────────────────────────────┐
 │  BARANGAY ____________  APPOINTMENT  │
@@ -310,7 +418,7 @@ SCREENSHOTS: add more images by putting the files in docs/screenshots/ and uncom
 │  Ref No.   BB-2026-0001              │
 │  Service   Barangay Clearance        │
 │  Date      Dec 10, 2026 (Thu)        │
-│  Session   Morning                   │
+│  Time      9:00 – 9:30 AM            │
 │  Official  ________________          │
 │  Status    ● CONFIRMED               │
 │  ──────────────────────────────────  │
@@ -405,8 +513,8 @@ Once the status page opens, visit `http://<computer-ip>:8080/login` on the phone
 
 ## ✅ Test and Defense Checklist
 
-- [ ] **Session capacity:** with 99 confirmed requests, two residents book at once and only one gets the last place
-- [ ] **Rescheduling:** staff marks *Needs Rescheduling*, Home shows the alert and note, resident picks another session, old booking becomes *Rescheduled*
+- [ ] **Session capacity:** two residents try to book the final place in a session and only one receives it
+- [ ] **Planned rescheduling flow:** staff marks *Needs Rescheduling*, Home shows the alert and note, resident picks a new slot, old booking becomes *Rescheduled*
 - [ ] **Status updates:** staff changes report and request status, resident sees it after refresh
 - [ ] **Account isolation:** Resident B cannot open Resident A’s reports, requests, or slips
 - [ ] **Persistence:** restart the Java server, all data is still there
@@ -415,7 +523,7 @@ Once the status page opens, visit `http://<computer-ip>:8080/login` on the phone
 
 ---
 
-## 🗓️ Roadmap
+## 🧭 Project Progress
 
 - [x] Browser → Java → SQLite workflows
 - [x] Resident, official/admin, SK and BESU sign-in
@@ -427,15 +535,51 @@ Once the status page opens, visit `http://<computer-ip>:8080/login` on the phone
 
 ---
 
-## 👥 Team
+## ⚠️ Known Limitations
 
-| Name | Role | GitHub |
-|------|------|--------|
-| Member 1 | Backend and database | [@mgl-lgz](https://github.com/mgl-lgz) |
-| Member 2 | UI and Documentation | [@butiongiya](https://github.com/butiongiya) |
-| Member 3 | Staff dashboard and testing | [@dnvc0](https://github.com/dnvc0) |
+- **Sample content:** Barangay Guide, Jobs, SK Platform, and Transparency use clearly labeled sample data.
+- **Demo contacts:** emergency numbers in the demo are fictional and cannot be called.
+- **Updates on refresh:** report and appointment statuses update when a page is refreshed or reopened, not instantly.
+- **Pre-registered accounts only:** there is no registration, password recovery, or profile editing.
+- **Report attachments:** residents can submit one photo or video up to 25 MB per report.
+- **Single barangay, local demo:** built for one barangay and a classroom demo. SQLite is not meant for heavy concurrent use.
 
-*BS Computer Science · Batangas State University*
+---
+
+## 🔭 Future Improvements
+
+- Editing tools for BESU job posts and SK programs and posts
+- Appointment reminders by SMS or email
+- Automatic status refresh or notifications
+- Resident registration and password recovery
+- Automated tests for the service layer
+- HTTPS and a production-ready database for real deployment
+
+---
+
+## 🤝 Project Contributors
+
+<table>
+<tr>
+<td align="center" width="33%">
+<a href="https://github.com/mgl-lgz"><img src="https://github.com/mgl-lgz.png?size=100" width="90" alt="mgl-lgz"></a><br>
+<b>@mgl-lgz</b><br>
+<sub>Backend and database</sub>
+</td>
+<td align="center" width="33%">
+<a href="https://github.com/butiongiya"><img src="https://github.com/butiongiya.png?size=100" width="90" alt="butiongiya"></a><br>
+<b>@butiongiya</b><br>
+<sub>UI and Documentation</sub>
+</td>
+<td align="center" width="33%">
+<a href="https://github.com/dnvc0"><img src="https://github.com/dnvc0.png?size=100" width="90" alt="dnvc0"></a><br>
+<b>@dnvc0</b><br>
+<sub>Staff dashboard and testing</sub>
+</td>
+</tr>
+</table>
+
+Questions or feedback? [Open an issue](../../issues).
 
 ---
 
