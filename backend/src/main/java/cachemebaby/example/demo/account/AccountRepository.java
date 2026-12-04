@@ -17,6 +17,35 @@ public final class AccountRepository {
         database.runScript("/db/sample-accounts.sql");
     }
 
+    public Account signedIn(java.security.Principal user) {
+        return findById(Long.parseLong(user.getName())).orElseThrow();
+    }
+
+    public record Login(long accountId, String hash) {}
+
+    public Optional<String> emailFor(long accountId) {
+        return database.read(c -> SqliteDatabase.query(c, "SELECT email FROM demo_account_logins WHERE account_id=?",
+                row -> row.getString(1), accountId)).stream().findFirst();
+    }
+
+    public java.util.Map<Long,String> namesForAdmin(Account admin) {
+        if (admin.role() != Account.Role.OFFICIAL_ADMIN) throw new IllegalArgumentException("Admin account required.");
+        return database.read(c -> SqliteDatabase.query(c, "SELECT account_id,full_name,role FROM accounts",
+                AccountRepository::readAccount)).stream().collect(java.util.stream.Collectors.toMap(Account::accountId,Account::fullName));
+    }
+
+    public Optional<Login> demoLogin(String email) {
+        return database.read(c -> SqliteDatabase.query(c,
+                "SELECT account_id, password_hash FROM demo_account_logins WHERE email = ? COLLATE NOCASE",
+                row -> new Login(row.getLong(1), row.getString(2)), email)).stream().findFirst();
+    }
+
+    public void addDemoLogin(long id, String email, String hash) {
+        database.write(c -> SqliteDatabase.update(c,
+                "INSERT INTO demo_account_logins(account_id,email,password_hash) VALUES(?,?,?) ON CONFLICT DO NOTHING",
+                id, email, hash));
+    }
+
     public Optional<Account> findById(long accountId) {
         String sql = "SELECT account_id, full_name, role FROM accounts WHERE account_id = ?";
         var matches = database.read(connection ->

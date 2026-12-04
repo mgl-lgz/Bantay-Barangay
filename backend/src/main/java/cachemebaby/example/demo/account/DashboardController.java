@@ -18,7 +18,12 @@ public class DashboardController {
     }
 
     // Every route uses the account from the signed-in session.
-    @GetMapping({"/", "/api/dashboard"})
+    @GetMapping("/")
+    public String portal(Principal user) {
+        return signedInAccount(user).role() == Account.Role.RESIDENT ? "redirect:/resident/home" : "redirect:/staff";
+    }
+
+    @GetMapping("/api/dashboard")
     public String openDashboard(Principal user) {
         Account account = signedInAccount(user);
         return "redirect:/api/dashboard/" + dashboardFor(account.role()).path;
@@ -46,10 +51,10 @@ public class DashboardController {
     private static Dashboard dashboardFor(Account.Role role) {
         return switch (role) {
             case RESIDENT -> new Dashboard("home", "Home", List.of("Appointments", "SK Platform", "BESU Jobs", "Transparency"));
-            case SK -> new Dashboard("sk", "SK Dashboard", List.of("Activities"));
-            case BESU -> new Dashboard("besu", "BESU Dashboard", List.of("Job Openings", "Applications"));
+            case SK -> new Dashboard("sk", "SK Dashboard", List.of("Activities", "Appointments"));
+            case BESU -> new Dashboard("besu", "BESU Dashboard", List.of("Job Openings", "Applications", "Appointments"));
             case OFFICIAL_ADMIN -> new Dashboard("admin", "Admin Dashboard",
-                    List.of("Requests", "Reports", "Projects", "People's Budget", "Financial Reports"));
+                    List.of("Appointments", "Requests", "Reports", "Projects", "People's Budget", "Financial Reports"));
         };
     }
 }
