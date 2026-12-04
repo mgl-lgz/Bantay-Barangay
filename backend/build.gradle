@@ -1,3 +1,7 @@
+import java.nio.file.Files
+import java.nio.file.StandardOpenOption
+import java.security.SecureRandom
+
 plugins {
     id 'java'
     id 'org.springframework.boot' version '3.5.7'
@@ -9,7 +13,7 @@ version = '0.0.1-SNAPSHOT'
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(26)
+        languageVersion = JavaLanguageVersion.of(providers.gradleProperty('javaVersion').getOrElse('26').toInteger())
     }
 }
 
@@ -18,10 +22,47 @@ repositories {
 }
 
 dependencies {
-    implementation 'org.springframework.boot:spring-boot-starter'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    runtimeOnly 'org.xerial:sqlite-jdbc:3.54.1.0'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.security:spring-security-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.named('test') {
     useJUnitPlatform()
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+}
+
+tasks.withType(JavaExec).configureEach {
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+}
+
+tasks.register('initializeDemoSignIn') {
+    group = 'application'
+    description = 'Create the first passwords for the five local demo accounts.'
+    def passwordFile = layout.projectDirectory.file('data/demo-passwords.properties').asFile
+    doLast {
+        if (!passwordFile.exists()) {
+            Files.createDirectories(passwordFile.parentFile.toPath())
+            def random = new SecureRandom()
+            def lines = (1..5).collect { accountId ->
+                byte[] bytes = new byte[24]
+                random.nextBytes(bytes)
+                "bantay.demo.password.${accountId}=${Base64.encoder.encodeToString(bytes)}".toString()
+            }
+            Files.write(passwordFile.toPath(), lines, StandardOpenOption.CREATE_NEW)
+        }
+        println "Local demo passwords: ${passwordFile}"
+    }
+}
+
+tasks.register('appointmentDemo', JavaExec) {
+    group = 'application'
+    description = 'Book or read an appointment in a separate practice database.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'cachemebaby.example.demo.request.AppointmentDemo'
+    args providers.gradleProperty('demoStep').getOrElse('list'),
+            layout.buildDirectory.file('appointment-demo/appointments.db').get().asFile.absolutePath
 }
