@@ -8,3 +8,9 @@ CREATE TABLE IF NOT EXISTS account_credentials (
     account_id INTEGER PRIMARY KEY REFERENCES accounts(account_id) ON DELETE CASCADE,
     password_hash TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS demo_account_logins (
+    account_id INTEGER PRIMARY KEY REFERENCES accounts(account_id),
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT NOT NULL
+);
