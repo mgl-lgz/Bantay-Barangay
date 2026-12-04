@@ -9,7 +9,16 @@ public class Request {
         DOCUMENT,
         BARANGAY_FACILITIES,
         MEDICAL_ASSISTANCE,
-        TRANSPORTATION_ASSISTANCE
+        TRANSPORTATION_ASSISTANCE;
+
+        public String getLabel() {
+            return switch (this) {
+                case DOCUMENT -> "Documents";
+                case BARANGAY_FACILITIES -> "Barangay Facilities";
+                case MEDICAL_ASSISTANCE -> "Medical Assistance";
+                case TRANSPORTATION_ASSISTANCE -> "Transportation Assistance";
+            };
+        }
     }
 
     public enum DocumentType {
@@ -74,6 +83,13 @@ public class Request {
             throw new IllegalArgumentException("Choose a document to request.");
         }
         return new Request(residentId, Category.DOCUMENT, purpose, documentType);
+    }
+
+    public static Request fromForm(UUID id, long residentId, Category category, DocumentType document, String details) {
+        if (id == null || ((category == Category.DOCUMENT) != (document != null))) {
+            throw new IllegalArgumentException("Choose the service and, for Documents, the document type.");
+        }
+        return new Request(id, residentId, category, details, document, new Decision(Status.SUBMITTED, Optional.empty()));
     }
 
     private Request(long residentId, Category category, String details, DocumentType documentType) {

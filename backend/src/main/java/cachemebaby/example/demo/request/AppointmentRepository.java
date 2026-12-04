@@ -150,6 +150,17 @@ final class AppointmentRepository {
                 """, row -> readSlip(c, row, null), residentId));
     }
 
+    List<DocumentAppointment> allAppointments() {
+        return database.read(c -> query(c, "SELECT * FROM bookings ORDER BY appointment_date DESC, session, booking_id",
+                row -> readSlip(c, row, null)));
+    }
+
+    DocumentAppointment byRequest(UUID id) {
+        return database.read(c -> query(c, "SELECT * FROM bookings WHERE request_id = ?",
+                row -> readSlip(c, row, null), id.toString())).stream().findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Appointment not found."));
+    }
+
     private DocumentAppointment readSlip(Connection c, ResultSet row, Request request) throws SQLException {
         long id = row.getLong("booking_id");
         if (request == null) {

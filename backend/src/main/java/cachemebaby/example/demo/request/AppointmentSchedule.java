@@ -61,6 +61,24 @@ public class AppointmentSchedule {
                 .toList();
     }
 
+    public record Day(LocalDate date, int morning, int afternoon) {}
+
+    public List<Day> calendar() {
+        LocalDateTime now = LocalDateTime.now(clock);
+        return repository.openDaysFrom(now.toLocalDate()).stream().map(day -> new Day(day.date(),
+                day.remaining(AppointmentSession.MORNING, now), day.remaining(AppointmentSession.AFTERNOON, now))).toList();
+    }
+
+    public List<DocumentAppointment> staffBookings(Account admin) {
+        requireOfficial(admin);
+        return repository.allAppointments();
+    }
+
+    public void decide(Account admin, java.util.UUID id, Request.Status next, String reason) {
+        requireOfficial(admin);
+        repository.byRequest(id).request().changeStatusTo(admin, next, reason);
+    }
+
     public List<SessionAvailability> sessionsFor(LocalDate date) {
         Objects.requireNonNull(date, "Choose a date.");
         LocalDateTime now = LocalDateTime.now(clock);
