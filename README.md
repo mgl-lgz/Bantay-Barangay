@@ -44,9 +44,9 @@ After login, five persistent bottom tabs:
 
 | Tab | What residents can do |
 |-----|-----------------------|
-| 🏠 **Home** | See the next appointment first (schedule, purpose, status, requirements) or tap **Book an appointment**. Shortcuts to request a service and report a concern. Browse **Barangay Guide**, **Jobs**, **SK Platform**, and **Transparency**. |
-| 🚨 **Emergency** | Contacts grouped by Hospitals, Fire, and Barangay Officials, with office name and number. Tap-to-call only for verified contacts. |
-| 📝 **Report** | One form, six categories, with description, severity, and location or landmark. Receive a reference number and follow status in Report History. |
+| 🏠 **Home** | Scroll through announcements, search publications, and see the next appointment’s date, Morning or Afternoon session, status and requirements. Quick Access opens the Guide, Jobs, SK Platform and Transparency. |
+| 🚨 **Emergency** | Each office has a sample number with a one-tap copy button. |
+| 📝 **Report** | Take or choose a photo or video, choose one of six categories, and submit a description, severity and location. Follow the report number in Report History. |
 | 📄 **Request** | Barangay Facilities, Medical Assistance, Transportation Assistance, and **Documents** (the main appointment workflow). |
 | 👥 **Account** | Basic account details, **My Reports**, and **My Requests**, each showing reference number, date, status, and staff note. |
 
@@ -63,19 +63,15 @@ Waste Management · Environment · Barangay Services and Facilities · Public In
 - **Barangay Guide** — *ID Registration & Licenses* and *Benefits & Contributions* (independently selectable)
 - **Jobs** — BESU-managed job listings and details
 - **SK Platform** — programs and posts from SK officials
-- **Transparency** — *Financial Reports*, *People’s Budget*, and *Projects*, each with sample records showing reporting period, budget, project status, or last update
-
-For the first demo these use clearly labeled sample content.
+- **Transparency** — *Financial Reports*, *People’s Budget*, and *Projects* show published records. The admin supplies the amounts, reporting periods and project updates.
 
 </details>
 
 ### 🧑‍💼 Barangay staff dashboard (desktop-friendly)
 
-- Open or close dates for document appointments
-- View bookings
-- Mark an appointment **Needs Rescheduling** with a note
-- Review service requests
-- Review report severity, set working **priority**, and update status
+- **Admin** opens or closes dates, processes bookings and service requests, reviews reports and their attachments, and publishes community announcements and transparency records.
+- **SK** publishes youth activities and views appointment availability.
+- **BESU** posts jobs, reviews applications, and views appointment availability.
 
 Every staff action becomes visible on the citizen side after refresh.
 
@@ -92,11 +88,11 @@ Every staff action becomes visible on the citizen side after refresh.
 | ✅ **Must build** | Report submission, reference number, staff status updates, Report History | Refresh shows latest status |
 | ✅ **Must build** | My Requests / My Reports with account isolation | Residents see only their own records |
 | ✅ **Must build** | Staff dashboard | Open dates, bookings, requests, reports |
-| 🟡 **Sample content** | Barangay Guide, Jobs, SK Platform, Transparency | Static or seeded data, labeled as sample |
+| ✅ **Implemented** | Barangay Guide, Jobs, SK Platform, Transparency | Configurable guide links, staff publications, and local demo events and jobs |
 | 🟡 **Sample content** | Emergency contacts | Fictional demo numbers are not callable |
 | 🟡 **Simple version** | Facilities, Medical, Transportation requests | Short form, starts as *Submitted* |
-| 🔵 **Stretch** | Photo attachment for reports | After the basic report workflow works |
-| 🔵 **Stretch** | BESU and SK editing tools | Possible extension |
+| ✅ **Implemented** | Report attachments | Camera capture or photo/video selection, stored with a report reference |
+| ✅ **Implemented** | BESU and SK dashboards | Role-specific publishing and appointment availability |
 | ⛔ **Out of scope** | Registration, password recovery, extensive profile editing | |
 
 ---
@@ -372,24 +368,29 @@ An official can also mark a **Submitted** request **Declined** with a reason. Fo
 - Gradle wrapper included in this repository
 - A modern phone or desktop browser
 
-### Try the five sample account profiles
+### Sign in to the local portal
 
-From the repository root, generate the five local demo passwords once, then start the backend with the `local` profile. The first command prints the path to your Git-ignored password file. Each account gets a different password.
+From the repository root, start the backend with the `local` profile.
 
 ```powershell
-.\gradlew.bat -p backend "-PjavaVersion=25" initializeDemoSignIn
 .\gradlew.bat -p backend "-PjavaVersion=25" bootRun "--args=--spring.profiles.active=local"
 ```
 
-Open `backend/data/bantay-barangay.db` in your SQLite viewer and run this query to see each person's ID, name, and role.
+Open [Sign in](http://localhost:8080/login), choose **Demo accounts**, pick a profile, and press **Sign in**. The local demo emails are aliases for the five existing account IDs. SQLite stores the credential hashes and associates each resident’s records with that ID.
 
-```sql
-SELECT account_id, full_name, role FROM accounts ORDER BY account_id;
-```
+| Role | Demo email | Demo password |
+|------|------------|---------------|
+| Resident | `andreibarican@demo.com` | `AndreiDemo2!` |
+| Resident | `glennguinoban@demo.com` | `GlennDemo3!` |
+| SK officer | `endreacastillo@demo.com` | `EndreaDemo5!` |
+| BESU coordinator | `liambuendia@demo.com` | `LiamDemo4!` |
+| Official / admin | `noahserrano@demo.com` | `NoahDemo1!` |
 
-Open `http://localhost:8080/login`. For **Username**, enter the numeric account ID. For **Password**, use the value after the first `=` on the corresponding line in `backend/data/demo-passwords.properties`. Use these generated credentials for local testing. SQLite stores a salted password hash for each account. Restarting preserves existing names and hashes.
+To try a booking, sign in as the admin and open a date in **Appointments**. Sign in as a resident, open **Request → Documents**, and choose Morning or Afternoon. The admin can approve it and mark it complete when the resident claims the document. SK and BESU see the available sessions on their dashboards.
 
-After sign-in, the browser follows `/api/dashboard` to the welcome response for the account’s saved role. IDs 2 and 3 open resident Home, ID 5 opens SK, ID 4 opens BESU, and ID 1 opens Admin. The response is JSON for the future frontend. Open `/logout` and confirm to end the session. On the phone, use the computer’s Wi-Fi address in place of `localhost`.
+To try a report, tap **Report**, take or choose a photo or video, and select a category. Submit the details and check **Account → Report History**. The admin can open the attachment and move the report through Acknowledged, In Progress and Resolved. The file is stored in `backend/data/report-attachments/`.
+
+SK publishes activities in **Activities**. BESU posts jobs in **Jobs** and reviews applicants in **Applications**. The admin publishes project updates, budgets, financial reports and announcements. Residents can search published records from Home. To point the guide cards at your barangay’s Google Sites, set `bantay.guide.registration-url` and `bantay.guide.benefits-url` to their HTTPS addresses in `application.properties`. The default destinations are [PhilHealth membership](https://www.philhealth.gov.ph/members/) and [SSS](https://www.sss.gov.ph/).
 
 ### Check the connection from a phone
 
@@ -398,7 +399,7 @@ After sign-in, the browser follows `/api/dashboard` to the welcome response for 
 3. Connect the phone to the same Wi-Fi. On the computer, run `ipconfig` in PowerShell and find the IPv4 address under the active Wi-Fi adapter.
 4. On the phone, open `http://<computer-ip>:8080/api/status`, replacing `<computer-ip>` with that address. If only the computer can connect, check whether Windows Firewall allows Java on your private network and whether your Wi-Fi permits devices to reach each other.
 
-The status page tests connectivity. Report submission currently runs inside the Java backend. It saves each report in the `reports` table alongside accounts and appointments, with a filename linking the report to its photo or video.
+Once the status page opens, visit `http://<computer-ip>:8080/login` on the phone. Mobile browsers use their native camera or file picker. **Choose photo or video** also lets the resident attach existing media. Emergency displays the design’s sample numbers and the paper button copies the selected number.
 
 ---
 
@@ -416,11 +417,12 @@ The status page tests connectivity. Report submission currently runs inside the 
 
 ## 🗓️ Roadmap
 
-- [ ] Browser → Java → SQLite working together (small first feature)
-- [ ] Login and the two kinds of users (resident and staff)
-- [ ] Document booking, appointment slip, and rescheduling
-- [ ] Reports and staff status updates
-- [ ] Other requests, Account history, and sample content pages
+- [x] Browser → Java → SQLite workflows
+- [x] Resident, official/admin, SK and BESU sign-in
+- [x] Document bookings, appointment slips and collection tracking
+- [ ] Rescheduling an existing appointment
+- [x] Reports and staff status updates
+- [x] Other requests, Account history, and community publications
 - [ ] Testing on a phone and defense preparation
 
 ---
@@ -439,8 +441,8 @@ The status page tests connectivity. Report submission currently runs inside the 
 
 ## 🙏 Acknowledgments
 
-- Citizen-service inspiration from **MyNagaApp**. All screens, wording, icons, and artwork in this project are original.
-- Font: [Inter](https://fonts.google.com/specimen/Inter) via Google Fonts.
+- Citizen-service inspiration from **MyNagaApp**. The resident interface uses artwork exported from the team's Figma file. The Emergency copy button uses the Lucide Copy icon.
+- Poppins, Allura, League Spartan, Inter and Poly are bundled with their licenses under `frontend/assets/art/`.
 
 ## 📄 License
 
