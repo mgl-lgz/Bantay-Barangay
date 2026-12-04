@@ -1,7 +1,9 @@
 package cachemebaby.example.demo.report;
 
+import cachemebaby.example.demo.account.Account;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Optional;
 
 public class Report {
     public enum Category{
@@ -80,36 +82,80 @@ public class Report {
         }
     }
 
-    //constructor to give the field a value when a report is created
-    public Report(long residentId, Category category, Severity severity,
-                    String description, String location, boolean hasPhoto){
-            this(0, residentId, category, severity, description, location,
-                    Status.SUBMITTED, nowInManila(), hasPhoto);
+    public enum MediaType {
+        PHOTO, VIDEO
+    }
+
+    public record Attachment(MediaType type, String fileReference) {
+        public Attachment {
+            if (type == null) {
+                throw new IllegalArgumentException("Choose photo or video.");
+            }
+            if (fileReference == null || fileReference.isBlank()) {
+                throw new IllegalArgumentException("An uploaded file reference is required.");
+            }
+            fileReference = fileReference.strip();
         }
+    }
+
+    // New reports can keep the reference returned by file storage.
+    public Report(long residentId, Category category, Severity severity,
+                  String description, String location, Attachment attachment) {
+        this(0, residentId, category, severity, description, location,
+                Status.SUBMITTED, nowInManila(), false, attachment);
+    }
+
+    // Older callers only recorded whether a photo existed.
+    public Report(long residentId, Category category, Severity severity,
+                  String description, String location, boolean hasPhoto) {
+        this(0, residentId, category, severity, description, location,
+                Status.SUBMITTED, nowInManila(), hasPhoto);
+    }
 
     Report(long reportId, long residentId, Category category, Severity severity,
             String description, String location, Status status, LocalDateTime filedAt,
             boolean hasPhoto) {
-        if (category == null) {
-            throw new IllegalArgumentException("Choose a report category.");
-        }
-        if (severity == null){
-            throw new IllegalArgumentException("Choose a severity.");
-        }
+        this(reportId, residentId, category, severity, description, location,
+                status, filedAt, hasPhoto, null);
+    }
 
+    public record Details(Category category, Severity severity, String description, String location) {
+        public Details {
+            if (category == null) {
+                throw new IllegalArgumentException("Choose a report category.");
+            }
+            if (severity == null) {
+                throw new IllegalArgumentException("Choose a severity.");
+            }
+            description = requiredText(description, "Description", 2000);
+            location = requiredText(location, "Location", 200);
+        }
+    }
+
+    private Report(long reportId, long residentId, Category category, Severity severity,
+                   String description, String location, Status status, LocalDateTime filedAt,
+                   boolean legacyHasPhoto, Attachment attachment) {
+        this(reportId, residentId, new Details(category, severity, description, location),
+                status, filedAt, legacyHasPhoto, attachment, null);
+    }
+
+    Report(long reportId, long residentId, Details details, Status status, LocalDateTime filedAt,
+           boolean legacyHasPhoto, Attachment attachment, ReportRepository repository) {
+        this.repository = repository;
         this.reportId = reportId;
         this.residentId = residentId;
-        this.category = category;
-        this.severity = severity;
-        this.description = requiredText(description, "Description", 2000); // requires user to put description
-        this.location = requiredText(location, "Location", 200);
+        this.details = details;
         this.status = status;
         this.filedAt = filedAt;
-        this.hasPhoto = hasPhoto;
+        this.attachment = attachment;
+        this.hasPhoto = attachment == null ? legacyHasPhoto : attachment.type() == MediaType.PHOTO;
+    }
+
+    public synchronized void changeStatusTo(Account official, Status requested) {
+        if (official == null || official.role() != Account.Role.OFFICIAL_ADMIN) {
+            throw new IllegalArgumentException("A barangay official account is required to update report status.");
         }
 
-    //calls the next status
-    public void changeStatusTo(Status requested){
         Status expected = status.next();
         
         if (expected == null) {
@@ -119,6 +165,9 @@ public class Report {
         if (requested != expected) {
             throw new IllegalArgumentException(
                 "The next step for this report is " + expected.getLabel() + ".");
+        }
+        if (repository != null) {
+            repository.changeStatus(reportId, status, requested);
         }
         status = requested;
     }
@@ -139,21 +188,44 @@ public class Report {
         return LocalDateTime.now(ZoneId.of("Asia/Manila"));
     }
 
+    private final ReportRepository repository;
     private final long reportId;
     private final long residentId;
-    private final Category category;
-    private final Severity severity;
-    private final String description;
-    private final String location;
+    private final Details details;
     private final LocalDateTime filedAt;
     private final boolean hasPhoto;
+    private final Attachment attachment;
     private Status status = Status.SUBMITTED; //to initialize the starting status of every report
 
-    public Status status() {
+    public long residentId() {
+        return residentId;
+    }
+
+    public long reportId() {
+        return reportId;
+    }
+
+    public LocalDateTime filedAt() {
+        return filedAt;
+    }
+
+    public Details details() {
+        return details;
+    }
+
+    public synchronized Status status() {
         return status;
     }
 
     public String description() {
-        return description;
+        return details.description();
+    }
+
+    public boolean hasPhoto() {
+        return hasPhoto;
+    }
+
+    public Optional<Attachment> attachment() {
+        return Optional.ofNullable(attachment);
     }
 }
