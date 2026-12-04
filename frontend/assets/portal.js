@@ -9,6 +9,41 @@ for (const button of document.querySelectorAll("[data-open]")) {
 for (const button of document.querySelectorAll("[data-close]")) {
   button.addEventListener("click", () => button.closest("dialog").close());
 }
+
+function setupReportPhotos() {
+  const viewer = byId("report-photo-viewer");
+  if (!viewer) return;
+  const fullPhoto = viewer.querySelector("img");
+  let opener;
+  function showDownload(button) {
+    button.hidden = true;
+    button.nextElementSibling.hidden = false;
+  }
+  for (const button of document.querySelectorAll(".photo-thumbnail")) {
+    const thumbnail = button.querySelector("img");
+    thumbnail.addEventListener("error", () => showDownload(button));
+    if (thumbnail.complete && thumbnail.naturalWidth === 0) showDownload(button);
+    button.addEventListener("click", () => {
+      opener = button;
+      byId("report-photo-title").textContent = "Report #" + button.dataset.reportNumber + " photo";
+      fullPhoto.src = thumbnail.src;
+      viewer.showModal();
+    });
+  }
+  fullPhoto.addEventListener("error", () => {
+    if (viewer.open) {
+      showDownload(opener);
+      viewer.close();
+    }
+  });
+  viewer.addEventListener("close", () => {
+    fullPhoto.removeAttribute("src");
+    const returnTarget = opener.hidden ? opener.nextElementSibling.querySelector("a") : opener;
+    returnTarget.focus({ preventScroll: true });
+  });
+}
+setupReportPhotos();
+
 for (const button of document.querySelectorAll("[data-email]")) {
   button.addEventListener("click", () => {
     byId("username").value = button.dataset.email;

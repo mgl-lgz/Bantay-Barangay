@@ -69,9 +69,26 @@
               ></p>
               <p th:text="|${r.details().severity().label} · ${r.details().location()}|"></p>
               <p class="preserve" th:text="${r.description()}"></p>
+              <div th:if="${r.attachment().isPresent() and r.hasPhoto()}" class="report-photo">
+                <button
+                  type="button"
+                  class="photo-thumbnail"
+                  aria-haspopup="dialog"
+                  aria-controls="report-photo-viewer"
+                  th:data-report-number="${r.reportId()}"
+                  th:aria-label="|View photo for report #${r.reportId()} full screen|"
+                >
+                  <img th:src="@{/media/reports/{id}(id=${r.reportId()})}" alt="" loading="lazy" />
+                  <span>View full screen</span>
+                </button>
+                <p class="small" hidden>
+                  Photo preview unavailable.
+                  <a th:href="@{/media/reports/{id}(id=${r.reportId()})}" download>Download original</a>
+                </p>
+              </div>
               <a
                 class="text-link"
-                th:if="${r.attachment().isPresent()}"
+                th:if="${r.attachment().isPresent() and !r.hasPhoto()}"
                 th:href="@{/media/reports/{id}(id=${r.reportId()})}"
                 target="_blank"
                 rel="noopener"
@@ -90,6 +107,13 @@
                 ></button>
               </form>
             </article>
+            <dialog id="report-photo-viewer" aria-labelledby="report-photo-title">
+              <header>
+                <h2 id="report-photo-title">Report photo</h2>
+                <button type="button" data-close autofocus>Close</button>
+              </header>
+              <img alt="Submitted report photo" />
+            </dialog>
           </section>
           <section th:case="'Activities'">
             <form class="staff-card" th:action="@{/staff/sk/activities}" method="post">
