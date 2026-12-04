@@ -7,6 +7,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 public final class ReportRepository {
     private final SqliteDatabase database;
@@ -16,15 +18,43 @@ public final class ReportRepository {
     }
 
     Report save(long residentId, Report.Details details, Report.Attachment attachment) {
+        return save(residentId, details, attachment, null);
+    }
+
+    Report save(long residentId, Report.Details details, Report.Attachment attachment, UUID submissionKey) {
         String sql = """
                 INSERT INTO reports (resident_id, category, severity, description, location,
                                      filed_at, status, media_type, file_reference)
                 VALUES (?, ?, ?, ?, ?, ?, 'SUBMITTED', ?, ?) RETURNING *
                 """;
-        return database.write(connection -> SqliteDatabase.query(connection, sql, this::readReport,
+        return database.write(connection -> {
+            if (submissionKey != null) {
+                var previous = SqliteDatabase.query(connection, """
+                        SELECT r.* FROM report_submissions s JOIN reports r ON r.report_id=s.report_id
+                        WHERE s.resident_id=? AND s.submission_key=?
+                        """, this::readReport, residentId, submissionKey.toString());
+                if (!previous.isEmpty()) return previous.getFirst();
+            }
+            var report = SqliteDatabase.query(connection, sql, this::readReport,
                 residentId, details.category().name(), details.severity().name(), details.description(),
                 details.location(), Report.nowInManila().toString(), attachment.type().name(),
-                attachment.fileReference()).getFirst());
+                attachment.fileReference()).getFirst();
+            if (submissionKey != null) {
+                SqliteDatabase.update(connection, "INSERT INTO report_submissions VALUES(?,?,?)",
+                        residentId, submissionKey.toString(), report.reportId());
+            }
+            return report;
+        });
+    }
+
+    public List<Report> staffReports(Account admin) {
+        if (admin.role() != Account.Role.OFFICIAL_ADMIN) throw new IllegalArgumentException("Admin account required.");
+        return database.read(c -> SqliteDatabase.query(c, "SELECT * FROM reports ORDER BY report_id DESC", this::readReport));
+    }
+
+    public Optional<Report> find(long id) {
+        return database.read(c -> SqliteDatabase.query(c, "SELECT * FROM reports WHERE report_id=?", this::readReport, id))
+                .stream().findFirst();
     }
 
     public List<Report> reportsFor(Account resident) {

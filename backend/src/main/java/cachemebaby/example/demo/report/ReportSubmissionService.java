@@ -19,13 +19,21 @@ public class ReportSubmissionService {
     public Report submit(Account resident, Report.Category category, Report.Severity severity,
                          String description, String location, Report.MediaType type, InputStream contents)
             throws IOException {
+        return submit(resident, category, severity, description, location, type, contents, null);
+    }
+
+    public Report submit(Account resident, Report.Category category, Report.Severity severity, String description,
+                         String location, Report.MediaType type, InputStream contents, java.util.UUID submissionKey)
+            throws IOException {
         if (resident == null || resident.role() != Account.Role.RESIDENT) {
             throw new IllegalArgumentException("A resident account is required to submit a report.");
         }
         var details = new Report.Details(category, severity, description, location);
         Report.Attachment attachment = storage.save(type, contents);
         try {
-            return reports.save(resident.accountId(), details, attachment);
+            var saved = reports.save(resident.accountId(), details, attachment, submissionKey);
+            if (!saved.attachment().orElseThrow().equals(attachment)) storage.discard(attachment);
+            return saved;
         } catch (RuntimeException failure) {
             try {
                 storage.discard(attachment);

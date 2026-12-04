@@ -21,6 +21,10 @@ public final class ReportAttachmentStorage {
         Files.deleteIfExists(directory.resolve(filename));
     }
 
+    public Path pathFor(Report.Attachment attachment) {
+        return directory.resolve(UUID.fromString(attachment.fileReference()).toString());
+    }
+
     // The caller supplies the media type and closes the input stream after saving.
     public Report.Attachment save(Report.MediaType type, InputStream contents) throws IOException {
         if (type == null || contents == null) {
