@@ -151,7 +151,7 @@ public class ResidentPortal {
         var resident = accounts.signedIn(user);
         if (details.length() > 2000)
             throw new IllegalArgumentException("Use up to 2,000 characters for the request.");
-        var request = Request.fromForm(key, resident.accountId(), category, document, details);
+        ServiceRequest request = ServiceRequest.fromForm(key, resident.accountId(), category, document, details);
         if (category == Request.Category.DOCUMENT) {
             String[] parts = slot.split("/", -1);
             if (parts.length != 2)

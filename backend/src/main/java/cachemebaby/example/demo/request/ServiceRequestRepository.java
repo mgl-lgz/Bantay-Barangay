@@ -119,12 +119,12 @@ public class ServiceRequestRepository {
                         Request.Status.valueOf(row.getString("status")),
                         Optional.ofNullable(row.getString("decline_reason")));
         var request =
-                new Request(
+                ServiceRequest.forCategory(
                         UUID.fromString(row.getString("request_id")),
                         row.getLong("resident_id"),
                         Request.Category.valueOf(row.getString("category")),
-                        row.getString("details"),
                         null,
+                        row.getString("details"),
                         decision);
         return new Entry(request, row.getString("submitted_at"));
     }

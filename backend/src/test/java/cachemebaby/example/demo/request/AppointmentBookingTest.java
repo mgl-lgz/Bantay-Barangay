@@ -142,6 +142,10 @@ class AppointmentBookingTest {
         var slip = schedule.book(resident, custom, "Local certificate", date, AFTERNOON);
         assertEquals("Local certificate", slip.documentName());
         assertEquals("Afternoon", slip.session().getLabel());
+        var reloaded = new AppointmentSchedule(file, clock).appointmentsFor(resident).getFirst();
+        assertInstanceOf(DocumentRequest.class, reloaded.request());
+        assertTrue(reloaded.request().documentType().isEmpty());
+        assertEquals("Local certificate", reloaded.documentName());
         assertTrue(schedule.appointmentsFor(other).isEmpty());
         assertRemaining(date, 100, 99);
     }
@@ -186,6 +190,8 @@ class AppointmentBookingTest {
 
         var appointments = new AppointmentSchedule(file, clock).appointmentsFor(resident);
         var saved = appointments.getFirst();
+        assertInstanceOf(DocumentRequest.class, saved.request());
+        assertEquals(Request.DocumentType.OTHER, saved.request().documentType().orElseThrow());
         assertEquals("Local certificate", saved.documentName());
         assertEquals(DocumentAppointment.Status.DECLINED, saved.status());
         assertEquals("Missing school endorsement.", saved.staffNote());

@@ -69,35 +69,27 @@ public class Request {
     private final long residentId;
     private final UUID requestId;
     private final Category category;
-    private final DocumentType documentType;
     private final String details;
     private Decision decision;
     private AppointmentRepository repository;
 
     public Request(long residentId, Category category, String details) {
-        this(residentId, category, details, null);
+        this(UUID.randomUUID(), residentId, category, details, submittedDecision());
     }
 
     public static Request forDocument(long residentId, DocumentType documentType, String purpose) {
-        if (documentType == null) {
-            throw new IllegalArgumentException("Choose a document to request.");
-        }
-        return new Request(residentId, Category.DOCUMENT, purpose, documentType);
+        return new DocumentRequest(residentId, documentType, purpose);
     }
 
     public static Request fromForm(UUID id, long residentId, Category category, DocumentType document, String details) {
-        if (id == null || ((category == Category.DOCUMENT) != (document != null))) {
-            throw new IllegalArgumentException("Choose the service and, for Documents, the document type.");
-        }
-        return new Request(id, residentId, category, details, document, new Decision(Status.SUBMITTED, Optional.empty()));
+        return ServiceRequest.fromForm(id, residentId, category, document, details);
     }
 
-    private Request(long residentId, Category category, String details, DocumentType documentType) {
-        this(UUID.randomUUID(), residentId, category, details, documentType,
-                new Decision(Status.SUBMITTED, Optional.empty()));
+    static Decision submittedDecision() {
+        return new Decision(Status.SUBMITTED, Optional.empty());
     }
 
-    Request(UUID requestId, long residentId, Category category, String details, DocumentType documentType, Decision decision) {
+    Request(UUID requestId, long residentId, Category category, String details, Decision decision) {
         if (category == null) {
             throw new IllegalArgumentException("Choose a request category.");
         }
@@ -109,7 +101,6 @@ public class Request {
         this.requestId = requestId;
         this.decision = decision;
         this.category = category;
-        this.documentType = documentType;
         this.details = details.strip();
     }
 
@@ -149,7 +140,7 @@ public class Request {
     }
 
     public Optional<DocumentType> documentType() {
-        return Optional.ofNullable(documentType);
+        return Optional.empty();
     }
 
     public String details() {

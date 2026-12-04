@@ -165,9 +165,8 @@ final class AppointmentRepository {
         long id = row.getLong("booking_id");
         if (request == null) {
             String type = row.getString("document_type");
-            request = new Request(UUID.fromString(row.getString("request_id")), row.getLong("resident_id"),
-                    Request.Category.DOCUMENT, row.getString("purpose"), type == null ? null : Request.DocumentType.valueOf(type),
-                    readDecision(row));
+            request = new DocumentRequest(UUID.fromString(row.getString("request_id")), row.getLong("resident_id"),
+                    type == null ? null : Request.DocumentType.valueOf(type), row.getString("purpose"), readDecision(row));
             request.storedIn(this);
         }
         var items = query(c, "SELECT item FROM booking_requirements WHERE booking_id = ? ORDER BY position",
