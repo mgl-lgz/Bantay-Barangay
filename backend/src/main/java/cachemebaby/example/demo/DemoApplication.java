@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import cachemebaby.example.demo.account.AccountRepository;
+import cachemebaby.example.demo.account.DemoLogins;
 import cachemebaby.example.demo.report.ReportAttachmentStorage;
 import cachemebaby.example.demo.report.ReportRepository;
 import cachemebaby.example.demo.request.AppointmentSchedule;
@@ -24,9 +25,16 @@ public class DemoApplication {
 
     @Bean
     @Profile("local")
-    CommandLineRunner loadSampleProfiles(AccountRepository accounts, Environment settings, PasswordEncoder passwords) {
+    CommandLineRunner loadSampleProfiles(AccountRepository accounts, Environment settings, PasswordEncoder passwords,
+                                         cachemebaby.example.demo.home.CommunityRepository community) {
         return args -> {
             accounts.addSampleProfiles();
+            community.addSamples();
+            for (var demo : DemoLogins.ALL) {
+                if (accounts.demoLogin(demo.email()).isEmpty()) {
+                    accounts.addDemoLogin(demo.id(), demo.email(), passwords.encode(demo.password()));
+                }
+            }
             for (long id = 1; id <= 5; id++) {
                 String initialPassword = settings.getProperty("bantay.demo.password." + id);
                 if (initialPassword != null && !initialPassword.isBlank() && accounts.passwordHash(id).isEmpty()) {

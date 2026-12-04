@@ -23,6 +23,7 @@ repositories {
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
     implementation 'org.springframework.boot:spring-boot-starter-security'
     runtimeOnly 'org.xerial:sqlite-jdbc:3.54.1.0'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
@@ -33,6 +34,12 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
     jvmArgs '--enable-native-access=ALL-UNNAMED'
+}
+
+tasks.named('processResources') {
+    from('../frontend/templates') { into 'templates' }
+    from('../frontend/assets') { into 'static/assets' }
+    from('../frontend/emergency') { into 'static/assets/emergency' }
 }
 
 tasks.withType(JavaExec).configureEach {
