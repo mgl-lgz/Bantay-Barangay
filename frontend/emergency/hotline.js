@@ -20,25 +20,27 @@ export function createHotlineItem({ officeName, phoneNumber }) {
 
     button.addEventListener("click", async () => {
         feedback.textContent = "";
-        try {
-            if (navigator.clipboard?.writeText) {
+        if (navigator.clipboard?.writeText) {
+            try {
                 await navigator.clipboard.writeText(number.value);
-            } else {
-                // Some browsers only support copying selected text on a local HTTP site.
-                number.focus();
-                number.select();
-                if (!document.execCommand("copy")) {
-                    feedback.textContent = "Select the number and use Copy.";
-                    return;
-                }
-                button.focus();
+                feedback.textContent = "Number copied.";
+                return;
+            } catch {
+                // A phone browser can offer selection-based copying even if clipboard access is denied.
             }
-            feedback.textContent = "Number copied.";
-        } catch {
-            number.focus();
-            number.select();
-            feedback.textContent = "Use your device’s Copy option for the selected number.";
         }
+        number.focus();
+        number.select();
+        try {
+            if (document.execCommand("copy")) {
+                feedback.textContent = "Number copied.";
+                button.focus();
+                return;
+            }
+        } catch {
+            // Keep the number selected when the device requires its system Copy command.
+        }
+        feedback.textContent = "Use your device’s Copy option for the selected number.";
     });
 
     item.append(label, " ", button, " ", feedback);
