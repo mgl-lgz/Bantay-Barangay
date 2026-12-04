@@ -583,7 +583,3 @@ Questions or feedback? [Open an issue](../../issues).
 
 - Citizen-service inspiration from **MyNagaApp**. All screens, wording, icons, and artwork in this project are original.
 - Font: [Inter](https://fonts.google.com/specimen/Inter) via Google Fonts.
-
-## 📄 License
-
-This is an academic project. Add a license here (for example MIT) once your team agrees.
